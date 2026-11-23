@@ -91,8 +91,8 @@ def events_edit_post(ev_id: int, nume: str = Form(...), recompensa_puncte: int =
 
 @router.post('/evenimente/stergere/{ev_id}')
 def events_delete_post(ev_id: int, accessor=Depends(get_events_accessor)):
-    get_or_404(accessor.hard_delete(ev_id), 'Evenimentul')
-    return redirect_with_feedback('/evenimente', 'success', 'Evenimentul a fost șters definitiv.')
+    get_or_404(accessor.dezactiveaza_eveniment(ev_id), 'Evenimentul')
+    return redirect_with_feedback('/evenimente', 'success', 'Evenimentul a fost dezactivat; istoricul său a fost păstrat.')
 
 
 @router.get('/plati')

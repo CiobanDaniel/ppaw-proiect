@@ -464,10 +464,14 @@ class NiveleAccessor:
         return nivel
 
     def soft_delete(self, nivel_id: int):
+        from models import Utilizatori
         nivel = self.get_nivel_by_id(nivel_id)
         if not nivel:
             return None
         nivel.este_sters = True
+        self.db.query(Utilizatori).filter(
+            Utilizatori.id_nivel_curent == nivel_id,
+        ).update({Utilizatori.id_nivel_curent: None}, synchronize_session=False)
         commit_or_raise(self.db, 'Nivelul de abonament nu a putut fi șters logic.')
         return nivel
 
@@ -502,12 +506,12 @@ class EvenimenteAccessor:
             self.db.refresh(ev)
         return ev
 
-    def hard_delete(self, ev_id: int):
+    def dezactiveaza_eveniment(self, ev_id: int):
         eveniment = self.get_eveniment_by_id(ev_id)
         if not eveniment:
             return None
-        self.db.delete(eveniment)
-        commit_or_raise(self.db, 'Evenimentul nu a putut fi șters.')
+        eveniment.este_activ = False
+        commit_or_raise(self.db, 'Evenimentul nu a putut fi dezactivat.')
         return eveniment
 
 class PlatiAccessor:
