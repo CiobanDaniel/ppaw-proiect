@@ -96,6 +96,7 @@ Ambele comenzi sunt suportate.
 | [Platformă publică](http://127.0.0.1:8080/) | Public; catalog și capitole gratuite |
 | [Login admin](http://127.0.0.1:8080/admin/login) | Cont cu rol `admin` |
 | [MVC admin](http://127.0.0.1:8080/admin) | Sesiune admin |
+| [Solduri autori](http://127.0.0.1:8080/admin/autori/finante) | Sesiune admin; verifică soldurile și rezervă retrageri pentru autorii activi |
 | [CRUD categorii](http://127.0.0.1:8080/admin/categorii-api) | Sesiune admin; consumă `GET`, `POST`, `PUT`, `DELETE` din `/api/categorii` |
 | [Swagger/OpenAPI](http://127.0.0.1:8080/admin/docs) | Sesiune admin; folosește același cookie ca MVC-ul |
 
