@@ -1,6 +1,6 @@
 import datetime
 import os
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 try:
@@ -39,9 +39,23 @@ class UtilizatoriAccessor:
         from models import Utilizatori
         return self.db.query(Utilizatori).filter(Utilizatori.id == user_id, Utilizatori.este_sters.is_(False)).first()
 
+    def _active_identity_conflict(self, nume_utilizator: str, email: str, exclude_id: int | None = None):
+        query = self.db.query(Utilizatori).filter(
+            Utilizatori.este_sters.is_(False),
+            or_(
+                func.lower(Utilizatori.nume_utilizator) == nume_utilizator.strip().lower(),
+                func.lower(Utilizatori.email) == email.strip().lower(),
+            ),
+        )
+        if exclude_id is not None:
+            query = query.filter(Utilizatori.id != exclude_id)
+        return query.first()
+
     def add_entity(self, nume_utilizator: str, email: str, parola_hash: str, rol: str, telefon: str, adresa: str, data_nasterii):
         # Echivalentul AddEntity pentru acțiunea Create (POST)
         from models import Utilizatori
+        if self._active_identity_conflict(nume_utilizator, email):
+            raise AdminOperationError('Există deja un utilizator activ cu acest nume sau email.')
         nou_utilizator = Utilizatori(
             nume_utilizator=nume_utilizator,
             email=email,
@@ -60,6 +74,8 @@ class UtilizatoriAccessor:
         # Echivalentul UpdateEntity pentru acțiunea Edit (POST)
         utilizator = self.get_user_by_id(user_id)
         if utilizator:
+            if self._active_identity_conflict(nume_utilizator, email, exclude_id=user_id):
+                raise AdminOperationError('Există deja un utilizator activ cu acest nume sau email.')
             utilizator.nume_utilizator = nume_utilizator
             utilizator.email = email
             utilizator.rol = rol
@@ -104,12 +120,25 @@ class CartiAccessor:
         from models import Utilizatori
         return self.db.query(Utilizatori).filter(Utilizatori.rol == 'autor', Utilizatori.este_sters.is_(False)).order_by(Utilizatori.nume_utilizator).all()
 
+    def _active_title_conflict(self, author_id: int, title: str, exclude_id: int | None = None):
+        from models import Carti
+        query = self.db.query(Carti).filter(
+            Carti.id_autor == author_id,
+            Carti.este_sters.is_(False),
+            func.lower(Carti.titlu) == title.strip().lower(),
+        )
+        if exclude_id is not None:
+            query = query.filter(Carti.id != exclude_id)
+        return query.first()
+
     def add_carte(self, titlu: str, id_autor: int, descriere: str, stare: str):
         # Salvează o carte nouă legată de un autor existent
         from models import Carti
         autor = self.db.query(Utilizatori).filter(Utilizatori.id == id_autor, Utilizatori.rol == 'autor', Utilizatori.este_sters.is_(False)).first()
         if not autor:
             raise AdminOperationError("Selectează un utilizator cu rolul «autor».")
+        if self._active_title_conflict(id_autor, titlu):
+            raise AdminOperationError('Acest autor are deja o carte activă cu același titlu.')
         noua_carte = Carti(
             titlu=titlu,
             id_autor=id_autor,
@@ -129,6 +158,8 @@ class CartiAccessor:
             autor = self.db.query(Utilizatori).filter(Utilizatori.id == id_autor, Utilizatori.rol == 'autor', Utilizatori.este_sters.is_(False)).first()
             if not autor:
                 raise AdminOperationError("Selectează un utilizator cu rolul «autor».")
+            if self._active_title_conflict(id_autor, titlu, exclude_id=carte_id):
+                raise AdminOperationError('Acest autor are deja o carte activă cu același titlu.')
             carte.titlu = titlu
             carte.id_autor = id_autor
             carte.descriere = descriere
@@ -272,10 +303,23 @@ class CapitoleAccessor:
         from models import Carti
         return self.db.query(Carti).filter(Carti.este_sters.is_(False)).order_by(Carti.titlu).all()
 
+    def _active_chapter_number_conflict(self, book_id: int, chapter_number: int, exclude_id: int | None = None):
+        from models import Capitole
+        query = self.db.query(Capitole).filter(
+            Capitole.id_carte == book_id,
+            Capitole.numar_capitol == chapter_number,
+            Capitole.este_sters.is_(False),
+        )
+        if exclude_id is not None:
+            query = query.filter(Capitole.id != exclude_id)
+        return query.first()
+
     def add_capitol(self, id_carte: int, numar_capitol: int, titlu: str, continut: str, este_gratuit: bool, cost_puncte: int, stare: str):
         from models import Capitole, Carti
         if not self.db.query(Carti).filter(Carti.id == id_carte, Carti.este_sters.is_(False)).first():
             raise AdminOperationError('Cartea selectată nu este disponibilă.')
+        if self._active_chapter_number_conflict(id_carte, numar_capitol):
+            raise AdminOperationError('Această carte are deja un capitol activ cu același număr.')
         nou_capitol = Capitole(
             id_carte=id_carte,
             numar_capitol=numar_capitol,
@@ -295,6 +339,8 @@ class CapitoleAccessor:
         if capitol:
             if not self.db.query(Carti).filter(Carti.id == id_carte, Carti.este_sters.is_(False)).first():
                 raise AdminOperationError('Cartea selectată nu este disponibilă.')
+            if self._active_chapter_number_conflict(id_carte, numar_capitol, exclude_id=cap_id):
+                raise AdminOperationError('Această carte are deja un capitol activ cu același număr.')
             capitol.id_carte = id_carte
             capitol.numar_capitol = numar_capitol
             capitol.titlu = titlu
