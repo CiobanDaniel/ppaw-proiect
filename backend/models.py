@@ -13,6 +13,7 @@ class Categorii(Base):
     __tablename__ = 'categorii'
     __table_args__ = (
         PrimaryKeyConstraint('id', name='categorii_pkey'),
+        Index('uq_categorii_nume', text('lower(nume)'), unique=True),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -26,6 +27,7 @@ class EvenimentePromotionale(Base):
     __tablename__ = 'evenimente_promotionale'
     __table_args__ = (
         CheckConstraint('recompensa_puncte >= 0', name='evenimente_recompensa_pozitiva_check'),
+        CheckConstraint('data_sfarsit > data_inceput', name='evenimente_interval_valid_check'),
         PrimaryKeyConstraint('id', name='evenimente_promotionale_pkey'),
     )
 
@@ -58,6 +60,7 @@ class SetariPlatforma(Base):
     __tablename__ = 'setari_platforma'
     __table_args__ = (
         PrimaryKeyConstraint('id', name='setari_platforma_pkey'),
+        Index('uq_setari_platforma_nume', text('lower(nume_setare)'), unique=True),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -70,6 +73,7 @@ class Utilizatori(Base):
     __tablename__ = 'utilizatori'
     __table_args__ = (
         CheckConstraint("rol::text = ANY (ARRAY['cititor'::character varying, 'autor'::character varying, 'admin'::character varying]::text[])", name='utilizatori_rol_check'),
+        CheckConstraint('puncte >= 0', name='utilizatori_puncte_non_negative_check'),
         ForeignKeyConstraint(['id_nivel_curent'], ['nivele_abonament.id'], ondelete='SET NULL', name='utilizatori_id_nivel_curent_fkey'),
         PrimaryKeyConstraint('id', name='utilizatori_pkey'),
         Index('uq_utilizatori_email_activ', text('lower(email)'), unique=True, postgresql_where=text('NOT este_sters')),
@@ -121,6 +125,7 @@ class Carti(Base):
     __table_args__ = (
         ForeignKeyConstraint(['id_autor'], ['utilizatori.id'], ondelete='CASCADE', name='carti_id_autor_fkey'),
         PrimaryKeyConstraint('id', name='carti_pkey'),
+        CheckConstraint("stare IN ('ciorna', 'publicat')", name='carti_stare_check'),
         Index('uq_carti_autor_titlu_activ', 'id_autor', text('lower(titlu)'), unique=True, postgresql_where=text('NOT este_sters')),
     )
 
@@ -145,6 +150,7 @@ class CereriRetragere(Base):
     __tablename__ = 'cereri_retragere'
     __table_args__ = (
         CheckConstraint('suma >= 0', name='cereri_retragere_suma_pozitiva_check'),
+        CheckConstraint("stare IN ('in_asteptare', 'aprobata', 'respinsa')", name='cereri_retragere_stare_check'),
         ForeignKeyConstraint(['id_autor'], ['utilizatori.id'], ondelete='CASCADE', name='cereri_retragere_id_autor_fkey'),
         ForeignKeyConstraint(['id_admin_procesare'], ['utilizatori.id'], ondelete='SET NULL', name='cereri_retragere_id_admin_procesare_fkey'),
         PrimaryKeyConstraint('id', name='cereri_retragere_pkey')
@@ -184,6 +190,7 @@ class Plati(Base):
     __tablename__ = 'plati'
     __table_args__ = (
         CheckConstraint('suma_reala >= 0', name='plati_suma_pozitiva_check'),
+        CheckConstraint("stare IN ('finalizat', 'rambursat')", name='plati_stare_check'),
         ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='CASCADE', name='plati_id_utilizator_fkey'),
         ForeignKeyConstraint(['id_admin_rambursare'], ['utilizatori.id'], ondelete='SET NULL', name='plati_id_admin_rambursare_fkey'),
         PrimaryKeyConstraint('id', name='plati_pkey')
@@ -210,6 +217,7 @@ class RapoarteContinut(Base):
     __tablename__ = 'rapoarte_continut'
     __table_args__ = (
         ForeignKeyConstraint(['id_admin_rezolvare'], ['utilizatori.id'], ondelete='SET NULL', name='rapoarte_continut_id_admin_rezolvare_fkey'),
+        CheckConstraint("stare IN ('deschis', 'rezolvat', 'respins')", name='rapoarte_continut_stare_check'),
         ForeignKeyConstraint(['id_raportor'], ['utilizatori.id'], ondelete='CASCADE', name='rapoarte_continut_id_raportor_fkey'),
         PrimaryKeyConstraint('id', name='rapoarte_continut_pkey')
     )
@@ -284,6 +292,7 @@ class Capitole(Base):
     __table_args__ = (
         CheckConstraint('numar_capitol >= 1', name='capitole_numar_pozitiv_check'),
         CheckConstraint('cost_puncte >= 0', name='capitole_cost_pozitiv_check'),
+        CheckConstraint("stare IN ('ciorna', 'publicat')", name='capitole_stare_check'),
         ForeignKeyConstraint(['id_carte'], ['carti.id'], ondelete='CASCADE', name='capitole_id_carte_fkey'),
         PrimaryKeyConstraint('id', name='capitole_pkey'),
         Index('uq_capitole_carte_numar_activ', 'id_carte', 'numar_capitol', unique=True, postgresql_where=text('NOT este_sters')),
@@ -322,9 +331,12 @@ class IstoricAbonamente(Base):
     __tablename__ = 'istoric_abonamente'
     __table_args__ = (
         ForeignKeyConstraint(['id_nivel'], ['nivele_abonament.id'], ondelete='CASCADE', name='istoric_abonamente_id_nivel_fkey'),
+        CheckConstraint('data_sfarsit > data_inceput', name='istoric_abonamente_interval_valid_check'),
+        CheckConstraint("stare IN ('activ', 'anulat', 'expirat')", name='istoric_abonamente_stare_check'),
         ForeignKeyConstraint(['id_plata'], ['plati.id'], ondelete='SET NULL', name='istoric_abonamente_id_plata_fkey'),
         ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='CASCADE', name='istoric_abonamente_id_utilizator_fkey'),
-        PrimaryKeyConstraint('id', name='istoric_abonamente_pkey')
+        PrimaryKeyConstraint('id', name='istoric_abonamente_pkey'),
+        Index('uq_istoric_abonamente_utilizator_activ', 'id_utilizator', unique=True, postgresql_where=text("stare = 'activ'")),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
