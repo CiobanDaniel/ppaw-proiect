@@ -615,6 +615,8 @@ class RapoarteAccessor:
 
     def rezolva_raport(self, rap_id: int, stare: str, id_admin_rezolvare: int):
         from models import RapoarteContinut, Utilizatori
+        if stare not in {'rezolvat', 'respins'}:
+            raise AdminOperationError('Starea de soluționare a raportului nu este validă.')
         admin = self.db.query(Utilizatori).filter(
             Utilizatori.id == id_admin_rezolvare,
             Utilizatori.rol == 'admin',
