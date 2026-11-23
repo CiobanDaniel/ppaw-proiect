@@ -525,13 +525,17 @@ class PlatiAccessor:
 
     def get_admini(self):
         from models import Utilizatori
-        return self.db.query(Utilizatori).filter(Utilizatori.rol == 'admin').order_by(Utilizatori.nume_utilizator).all()
+        return self.db.query(Utilizatori).filter(
+            Utilizatori.rol == 'admin', Utilizatori.este_sters.is_(False),
+        ).order_by(Utilizatori.nume_utilizator).all()
 
     def anuleaza_plata_si_servicii(self, plata_id: int, id_admin: int, motiv: str):
         """Rambursare demonstrativă atomică, cu audit și fără rată de conversie inventată."""
-        from models import Plati, IstoricAbonamente, TranzactiiPuncte, Utilizatori
+        from models import Plati, IstoricAbonamente, TranzactiiPuncte, Utilizatori, VenituriAutori
 
-        admin = self.db.query(Utilizatori).filter(Utilizatori.id == id_admin, Utilizatori.rol == 'admin').first()
+        admin = self.db.query(Utilizatori).filter(
+            Utilizatori.id == id_admin, Utilizatori.rol == 'admin', Utilizatori.este_sters.is_(False),
+        ).first()
         if not admin:
             raise AdminOperationError("Selectează un administrator valid pentru rambursare.")
 
@@ -574,6 +578,12 @@ class PlatiAccessor:
         if abonament:
             abonament.stare = 'anulat'
             abonament.data_sfarsit = datetime.datetime.now(datetime.UTC)
+        for venit in self.db.query(VenituriAutori).filter(
+            VenituriAutori.id_plata_sursa == plata.id,
+            VenituriAutori.este_anulat.is_(False),
+        ).with_for_update():
+            venit.este_anulat = True
+            venit.data_anularii = datetime.datetime.now(datetime.UTC)
         if tranzactie_puncte:
             utilizator.puncte -= tranzactie_initiala.valoare
             self.db.add(tranzactie_puncte)
@@ -594,13 +604,19 @@ class CereriRetragereAccessor:
 
     def get_admini(self):
         from models import Utilizatori
-        return self.db.query(Utilizatori).filter(Utilizatori.rol == 'admin').order_by(Utilizatori.nume_utilizator).all()
+        return self.db.query(Utilizatori).filter(
+            Utilizatori.rol == 'admin', Utilizatori.este_sters.is_(False),
+        ).order_by(Utilizatori.nume_utilizator).all()
 
     def proceseaza_cerere(self, cerere_id: int, noua_stare: str, id_admin_procesare: int, observatii: str | None):
         from models import CereriRetragere, Utilizatori
         if noua_stare not in {'aprobata', 'respinsa'}:
             raise AdminOperationError("Starea cererii de retragere nu este validă.")
-        admin = self.db.query(Utilizatori).filter(Utilizatori.id == id_admin_procesare, Utilizatori.rol == 'admin').first()
+        admin = self.db.query(Utilizatori).filter(
+            Utilizatori.id == id_admin_procesare,
+            Utilizatori.rol == 'admin',
+            Utilizatori.este_sters.is_(False),
+        ).first()
         if not admin:
             raise AdminOperationError("Selectează un administrator valid pentru procesare.")
         cerere = self.db.query(CereriRetragere).filter(CereriRetragere.id == cerere_id).with_for_update().first()
@@ -632,19 +648,28 @@ class RapoarteAccessor:
     def get_admini(self):
         from models import Utilizatori
         # Returnăm doar utilizatorii care au rolul de 'admin' pentru a-i asocia ca rezolvitori
-        return self.db.query(Utilizatori).filter(Utilizatori.rol == 'admin').all()
+        return self.db.query(Utilizatori).filter(
+            Utilizatori.rol == 'admin', Utilizatori.este_sters.is_(False),
+        ).all()
 
     def rezolva_raport(self, rap_id: int, stare: str, id_admin_rezolvare: int):
-        from models import Utilizatori
-        admin = self.db.query(Utilizatori).filter(Utilizatori.id == id_admin_rezolvare, Utilizatori.rol == 'admin').first()
+        from models import RapoarteContinut, Utilizatori
+        admin = self.db.query(Utilizatori).filter(
+            Utilizatori.id == id_admin_rezolvare,
+            Utilizatori.rol == 'admin',
+            Utilizatori.este_sters.is_(False),
+        ).first()
         if not admin:
             raise AdminOperationError("Selectează un administrator valid pentru soluționare.")
-        raport = self.get_raport_by_id(rap_id)
+        raport = self.db.query(RapoarteContinut).filter(
+            RapoarteContinut.id == rap_id,
+        ).with_for_update().first()
         if raport:
             if raport.stare != 'deschis':
                 raise AdminOperationError("Acest raport a fost deja închis.")
             raport.stare = stare
             raport.id_admin_rezolvare = id_admin_rezolvare
+            raport.data_rezolvarii = datetime.datetime.now(datetime.UTC)
             commit_or_raise(self.db, "Raportul nu a putut fi actualizat.")
             self.db.refresh(raport)
         return raport
@@ -659,13 +684,19 @@ class NotificariAccessor:
 
     def get_utilizatori(self):
         from models import Utilizatori
-        return self.db.query(Utilizatori).order_by(Utilizatori.nume_utilizator).all()
+        return self.db.query(Utilizatori).filter(
+            Utilizatori.este_sters.is_(False),
+        ).order_by(Utilizatori.nume_utilizator).all()
 
     def add_notificare(self, id_utilizator: int, titlu: str, mesaj: str):
-        from models import Notificari
+        from models import Notificari, Utilizatori
+        if not self.db.query(Utilizatori).filter(
+            Utilizatori.id == id_utilizator, Utilizatori.este_sters.is_(False),
+        ).first():
+            raise AdminOperationError('Utilizatorul selectat nu mai este activ.')
         noua_notificare = Notificari(id_utilizator=id_utilizator, titlu=titlu, mesaj=mesaj)
         self.db.add(noua_notificare)
-        self.db.commit()
+        commit_or_raise(self.db, 'Notificarea nu a putut fi salvată.')
         return noua_notificare
 
 class AnaliticeAccessor:

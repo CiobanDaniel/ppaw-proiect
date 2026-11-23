@@ -222,6 +222,7 @@ class RapoarteContinut(Base):
     stare: Mapped[Optional[str]] = mapped_column(String(20), server_default=text("'deschis'::character varying"))
     id_admin_rezolvare: Mapped[Optional[int]] = mapped_column(Integer)
     data_crearii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), server_default=text('CURRENT_TIMESTAMP'))
+    data_rezolvarii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
 
     utilizatori: Mapped[Optional['Utilizatori']] = relationship('Utilizatori', foreign_keys=[id_admin_rezolvare], back_populates='rapoarte_continut_id_admin_rezolvare')
     utilizatori_: Mapped[Optional['Utilizatori']] = relationship('Utilizatori', foreign_keys=[id_raportor], back_populates='rapoarte_continut_id_raportor')
@@ -374,6 +375,8 @@ class VenituriAutori(Base):
     id_autor: Mapped[Optional[int]] = mapped_column(Integer)
     id_plata_sursa: Mapped[Optional[int]] = mapped_column(Integer)
     data_crearii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), server_default=text('CURRENT_TIMESTAMP'))
+    este_anulat: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
+    data_anularii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
 
     utilizatori: Mapped[Optional['Utilizatori']] = relationship('Utilizatori', back_populates='venituri_autori')
     plati: Mapped[Optional['Plati']] = relationship('Plati', back_populates='venituri_autori')
