@@ -66,7 +66,7 @@ class UtilizatoriAccessor:
             data_nasterii=data_nasterii
         )
         self.db.add(nou_utilizator)
-        self.db.commit()
+        commit_or_raise(self.db, 'Utilizatorul nu a putut fi creat.')
         self.db.refresh(nou_utilizator)
         return nou_utilizator
 
@@ -91,7 +91,7 @@ class UtilizatoriAccessor:
             utilizator.adresa = adresa
             utilizator.data_nasterii = data_nasterii
             
-            self.db.commit()
+            commit_or_raise(self.db, 'Utilizatorul nu a putut fi actualizat.')
             self.db.refresh(utilizator)
         return utilizator
 
@@ -201,7 +201,7 @@ class CategoriiAccessor:
         from models import Categorii
         noua_cat = Categorii(nume=nume, descriere=descriere)
         self.db.add(noua_cat)
-        self.db.commit()
+        commit_or_raise(self.db, 'Categoria nu a putut fi creată.')
         self.db.refresh(noua_cat)
         return noua_cat
 
@@ -210,7 +210,7 @@ class CategoriiAccessor:
         if categorie:
             categorie.nume = nume
             categorie.descriere = descriere
-            self.db.commit()
+            commit_or_raise(self.db, 'Categoria nu a putut fi actualizată.')
             self.db.refresh(categorie)
         return categorie
 
@@ -238,7 +238,7 @@ class SetariAccessor:
         from models import SetariPlatforma
         noua_setare = SetariPlatforma(nume_setare=nume, valoare_setare=valoare)
         self.db.add(noua_setare)
-        self.db.commit()
+        commit_or_raise(self.db, 'Setarea nu a putut fi creată.')
         return noua_setare
 
     def update_setare(self, setare_id: int, nume: str, valoare: str):
@@ -247,7 +247,7 @@ class SetariAccessor:
             setare.nume_setare = nume
             setare.valoare_setare = valoare
             setare.data_actualizarii = datetime.datetime.now()
-            self.db.commit()
+            commit_or_raise(self.db, 'Setarea nu a putut fi actualizată.')
             self.db.refresh(setare)
         return setare
 
@@ -276,7 +276,7 @@ class AlerteAccessor:
         from models import AlerteSistem
         noua_alerta = AlerteSistem(mesaj=mesaj, tip_alerta=tip_alerta)
         self.db.add(noua_alerta)
-        self.db.commit()
+        commit_or_raise(self.db, 'Alerta nu a putut fi creată.')
         return noua_alerta
 
     def update_alerta(self, alerta_id: int, mesaj: str, tip_alerta: str):
@@ -284,7 +284,7 @@ class AlerteAccessor:
         if alerta:
             alerta.mesaj = mesaj
             alerta.tip_alerta = tip_alerta
-            self.db.commit()
+            commit_or_raise(self.db, 'Alerta nu a putut fi actualizată.')
             self.db.refresh(alerta)
         return alerta
 
@@ -343,7 +343,7 @@ class CapitoleAccessor:
             stare=stare
         )
         self.db.add(nou_capitol)
-        self.db.commit()
+        commit_or_raise(self.db, 'Capitolul nu a putut fi creat.')
         return nou_capitol
 
     def update_capitol(self, cap_id: int, id_carte: int, numar_capitol: int, titlu: str, continut: str, este_gratuit: bool, cost_puncte: int, stare: str):
@@ -361,7 +361,7 @@ class CapitoleAccessor:
             capitol.este_gratuit = este_gratuit
             capitol.cost_puncte = cost_puncte
             capitol.stare = stare
-            self.db.commit()
+            commit_or_raise(self.db, 'Capitolul nu a putut fi actualizat.')
             self.db.refresh(capitol)
         return capitol
 
@@ -389,7 +389,7 @@ class NiveleAccessor:
         from models import NiveleAbonament
         nou_nivel = NiveleAbonament(nume=nume, pret_real=pret_real, descriere_beneficii=descriere_beneficii)
         self.db.add(nou_nivel)
-        self.db.commit()
+        commit_or_raise(self.db, 'Nivelul de abonament nu a putut fi creat.')
         return nou_nivel
 
     def update_nivel(self, nivel_id: int, nume: str, pret_real: float, descriere_beneficii: str):
@@ -398,7 +398,7 @@ class NiveleAccessor:
             nivel.nume = nume
             nivel.pret_real = pret_real
             nivel.descriere_beneficii = descriere_beneficii
-            self.db.commit()
+            commit_or_raise(self.db, 'Nivelul de abonament nu a putut fi actualizat.')
             self.db.refresh(nivel)
         return nivel
 
@@ -430,7 +430,7 @@ class EvenimenteAccessor:
         from models import EvenimentePromotionale
         nou_ev = EvenimentePromotionale(nume=nume, recompensa_puncte=recompensa_puncte, data_inceput=data_inceput, data_sfarsit=data_sfarsit, este_activ=este_activ)
         self.db.add(nou_ev)
-        self.db.commit()
+        commit_or_raise(self.db, 'Evenimentul nu a putut fi creat.')
         return nou_ev
 
     def update_eveniment(self, ev_id: int, nume: str, recompensa_puncte: int, data_inceput, data_sfarsit, este_activ: bool):
@@ -441,7 +441,7 @@ class EvenimenteAccessor:
             ev.data_inceput = data_inceput
             ev.data_sfarsit = data_sfarsit
             ev.este_activ = este_activ
-            self.db.commit()
+            commit_or_raise(self.db, 'Evenimentul nu a putut fi actualizat.')
             self.db.refresh(ev)
         return ev
 

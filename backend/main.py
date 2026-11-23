@@ -53,6 +53,8 @@ async def admin_validation_error(request: Request, exc: AdminValidationError):
 
 @app.exception_handler(AdminOperationError)
 async def admin_operation_error(request: Request, exc: AdminOperationError):
+    if is_api_request(request):
+        return JSONResponse({'detail': str(exc)}, status_code=409)
     return return_to_form(request, 'error', str(exc))
 
 
