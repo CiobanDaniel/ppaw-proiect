@@ -1,17 +1,42 @@
 """Rute MVC pentru abonamente, evenimente, plăți și retrageri."""
 
+from decimal import Decimal
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Form, Request
 
 from .common import (
-    AdminValidationError, VALID_WITHDRAWAL_STATES, get_events_accessor, get_levels_accessor,
+    AdminValidationError, VALID_WITHDRAWAL_STATES, get_author_finance_service, get_events_accessor, get_levels_accessor,
     get_or_404, get_payments_accessor, get_withdrawals_accessor, parse_form_datetime,
     redirect_with_feedback, require_choice, require_non_negative, require_present, templates,
 )
 
 
 router = APIRouter()
+
+
+@router.get('/autori/finante')
+def authors_finance_index(request: Request, service=Depends(get_author_finance_service)):
+    return templates.TemplateResponse(request, 'admin/authors/finance.html', {'autori': service.get_authors()})
+
+
+@router.get('/autori/{author_id}/finante')
+def author_finance_dashboard(request: Request, author_id: int, service=Depends(get_author_finance_service)):
+    dashboard = service.get_dashboard(author_id)
+    if not dashboard:
+        raise AdminValidationError('Autorul nu este activ sau nu există.')
+    autor, sold, cereri = dashboard
+    return templates.TemplateResponse(request, 'admin/authors/finance.html', {
+        'autori': service.get_authors(), 'autor': autor, 'sold': sold, 'cereri': cereri,
+    })
+
+
+@router.post('/autori/{author_id}/finante/retrageri')
+def author_finance_withdrawal(
+    author_id: int, suma: Decimal = Form(...), service=Depends(get_author_finance_service),
+):
+    service.request_withdrawal(author_id, suma)
+    return redirect_with_feedback(f'/autori/{author_id}/finante', 'success', 'Cererea de retragere a fost rezervată.')
 
 
 @router.get('/abonamente')
