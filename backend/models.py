@@ -69,6 +69,51 @@ class SetariPlatforma(Base):
     data_actualizarii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), server_default=text('CURRENT_TIMESTAMP'))
 
 
+class Roluri(Base):
+    __tablename__ = 'roluri'
+
+    cod: Mapped[str] = mapped_column(String(50), primary_key=True)
+    descriere: Mapped[Optional[str]] = mapped_column(String(255))
+
+    asignari: Mapped[list['UtilizatorRol']] = relationship('UtilizatorRol', back_populates='rol')
+
+
+class UtilizatorRol(Base):
+    __tablename__ = 'utilizator_roluri'
+    __table_args__ = (
+        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='CASCADE', name='utilizator_roluri_id_utilizator_fkey'),
+        ForeignKeyConstraint(['cod_rol'], ['roluri.cod'], ondelete='RESTRICT', name='utilizator_roluri_cod_rol_fkey'),
+        PrimaryKeyConstraint('id_utilizator', 'cod_rol', name='utilizator_roluri_pkey'),
+    )
+
+    id_utilizator: Mapped[int] = mapped_column(Integer, primary_key=True)
+    cod_rol: Mapped[str] = mapped_column(String(50), primary_key=True)
+    data_acordarii: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
+
+    utilizator: Mapped['Utilizatori'] = relationship('Utilizatori', back_populates='roluri_asignate')
+    rol: Mapped['Roluri'] = relationship('Roluri', back_populates='asignari')
+
+
+class ProfilAutor(Base):
+    __tablename__ = 'profiluri_autori'
+    __table_args__ = (
+        CheckConstraint("stare_creator IN ('neactiv', 'nevalidat', 'activ', 'suspendat')", name='profiluri_autori_stare_creator_check'),
+        CheckConstraint("stare_verificare_retragere IN ('neinceputa', 'in_verificare', 'verificat', 'respins', 'suspendat')", name='profiluri_autori_verificare_retragere_check'),
+        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='CASCADE', name='profiluri_autori_id_utilizator_fkey'),
+        PrimaryKeyConstraint('id_utilizator', name='profiluri_autori_pkey'),
+    )
+
+    id_utilizator: Mapped[int] = mapped_column(Integer, primary_key=True)
+    stare_creator: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'neactiv'"))
+    stare_verificare_retragere: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'neinceputa'"))
+    data_activarii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
+    ultima_publicare_la: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
+    verificat_la: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
+    suspendat_la: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
+
+    utilizator: Mapped['Utilizatori'] = relationship('Utilizatori', back_populates='profil_autor', uselist=False)
+
+
 class Utilizatori(Base):
     __tablename__ = 'utilizatori'
     __table_args__ = (
@@ -85,6 +130,7 @@ class Utilizatori(Base):
     email: Mapped[str] = mapped_column(String(100), nullable=False)
     parola_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     url_avatar: Mapped[Optional[str]] = mapped_column(String(255))
+    # Câmp păstrat temporar pentru migrarea datelor vechi; noile drepturi folosesc utilizator_roluri/profiluri_autori.
     rol: Mapped[Optional[str]] = mapped_column(String(20), server_default=text("'cititor'::character varying"))
     stare_cont: Mapped[Optional[str]] = mapped_column(String(20), server_default=text("'activ'::character varying"))
     puncte: Mapped[Optional[int]] = mapped_column(Integer, server_default=text('0'))
@@ -118,6 +164,8 @@ class Utilizatori(Base):
     progres_lectura: Mapped[list['ProgresLectura']] = relationship('ProgresLectura', back_populates='utilizatori')
     vizualizari_capitole: Mapped[list['VizualizariCapitole']] = relationship('VizualizariCapitole', back_populates='utilizatori')
     sesiuni_acces: Mapped[list['SesiuniAcces']] = relationship('SesiuniAcces', back_populates='utilizatori')
+    roluri_asignate: Mapped[list['UtilizatorRol']] = relationship('UtilizatorRol', back_populates='utilizator')
+    profil_autor: Mapped[Optional['ProfilAutor']] = relationship('ProfilAutor', back_populates='utilizator', uselist=False)
 
 
 class Carti(Base):

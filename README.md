@@ -6,6 +6,7 @@ Creator Hub este un MVP database-first pentru o platformă de tip creator. Aplic
 
 - Platformă publică React: catalogul cărților publicate și citirea capitolelor gratuite.
 - Sesiuni guest: un vizitator primește un cookie opac; nu se creează un rând fals în `utilizatori`.
+- Cont unificat: un utilizator poate deveni creator și poate avea simultan drepturi administrative, fără un al doilea cont.
 - Admin MVC: operații de administrare pentru conținut, comunitate, finanțe și sistem.
 - API REST: endpointuri Pydantic pentru categorii și catalogul public.
 - Documentație OpenAPI: disponibilă numai unui administrator autentificat.
@@ -120,6 +121,7 @@ Ambele comenzi sunt suportate.
 - Rambursările anulează abonamentul, punctele și veniturile autorului asociate. Cererile de retragere aprobate nu pot depăși venitul neanulat disponibil.
 - Fiecare venit devine disponibil după 30 de zile. O cerere de retragere necesită minimum 50 RON, rezervă soldul pentru șapte zile și expiră automat dacă nu este procesată.
 - Istoricul plăților, retragerilor, veniturilor, abonamentelor, rapoartelor și tranzacțiilor de puncte este protejat de ștergerile fizice în cascadă.
+- `utilizator_roluri` acordă drepturi suplimentare, iar `profiluri_autori` separă publicarea de verificarea pentru retrageri. Datele bancare nu sunt încă stocate; ele vor necesita un modul dedicat de criptare înainte de a fi introduse.
 
 După actualizarea codului, rulează întotdeauna migrările înainte de pornirea aplicației:
 
