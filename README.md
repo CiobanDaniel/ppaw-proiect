@@ -123,6 +123,12 @@ Ambele comenzi sunt suportate.
 - Istoricul plăților, retragerilor, veniturilor, abonamentelor, rapoartelor și tranzacțiilor de puncte este protejat de ștergerile fizice în cascadă.
 - `utilizator_roluri` acordă drepturi suplimentare, iar `profiluri_autori` separă publicarea de verificarea pentru retrageri. Datele bancare nu sunt încă stocate; ele vor necesita un modul dedicat de criptare înainte de a fi introduse.
 
+### Migrarea către contul unificat
+
+Migrarea `a91e2b7c4d8f` păstrează conturile existente și transformă automat datele vechi: utilizatorii cu rolul vechi `admin` primesc grantul `admin`, iar cei cu rolul vechi `autor` primesc un profil de creator activ, însă neverificat pentru retrageri. Coloana veche `utilizatori.rol` este păstrată temporar numai pentru compatibilitate; noile verificări de acces folosesc granturile și profilul de creator.
+
+Un creator poate avea draft-uri în starea `nevalidat`; prima publicare îl activează. Retragerile cer atât creator activ, cât și verificare aprobată. Auditul verificării stochează doar decizia și observațiile; nu introduce date bancare necriptate.
+
 După actualizarea codului, rulează întotdeauna migrările înainte de pornirea aplicației:
 
 ```powershell
