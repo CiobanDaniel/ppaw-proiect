@@ -373,67 +373,6 @@ class CapitoleAccessor:
         commit_or_raise(self.db, 'Capitolul nu a putut fi șters logic.')
         return capitol
 
-class RecenziiAccessor:
-    def __init__(self, db_session):
-        self.db = db_session
-
-    def get_toate_recenziile(self):
-        from models import Recenzii
-        # Sortăm descrescător pentru a vedea cele mai noi recenzii primele
-        return self.db.query(Recenzii).order_by(Recenzii.id.desc()).all()
-
-    def get_recenzie_by_id(self, rec_id: int):
-        from models import Recenzii
-        return self.db.query(Recenzii).filter(Recenzii.id == rec_id).first()
-
-    def update_recenzie(self, rec_id: int, nota: int, text_comentariu: str):
-        # Adminul poate ajusta nota sau cenzura textul comentariului
-        recenzie = self.get_recenzie_by_id(rec_id)
-        if recenzie:
-            recenzie.nota = nota
-            recenzie.text_comentariu = text_comentariu
-            self.db.commit()
-            self.db.refresh(recenzie)
-        return recenzie
-
-    def hard_delete(self, rec_id: int):
-        recenzie = self.get_recenzie_by_id(rec_id)
-        if not recenzie:
-            return None
-        self.db.delete(recenzie)
-        commit_or_raise(self.db, 'Recenzia nu a putut fi ștearsă.')
-        return recenzie
-
-class ComentariiAccessor:
-    def __init__(self, db_session):
-        self.db = db_session
-
-    def get_toate_comentariile(self):
-        from models import Comentarii
-        # Le sortăm descrescător pentru a vedea comentariile noi primele
-        return self.db.query(Comentarii).order_by(Comentarii.id.desc()).all()
-
-    def get_comentariu_by_id(self, com_id: int):
-        from models import Comentarii
-        return self.db.query(Comentarii).filter(Comentarii.id == com_id).first()
-
-    def update_comentariu(self, com_id: int, continut: str):
-        # Adminul poate edita/cenzura doar textul
-        comentariu = self.get_comentariu_by_id(com_id)
-        if comentariu:
-            comentariu.continut = continut
-            self.db.commit()
-            self.db.refresh(comentariu)
-        return comentariu
-
-    def hard_delete(self, com_id: int):
-        comentariu = self.get_comentariu_by_id(com_id)
-        if not comentariu:
-            return None
-        self.db.delete(comentariu)
-        commit_or_raise(self.db, 'Comentariul nu a putut fi șters.')
-        return comentariu
-
 class NiveleAccessor:
     def __init__(self, db_session):
         self.db = db_session

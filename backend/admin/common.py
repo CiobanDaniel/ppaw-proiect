@@ -12,20 +12,22 @@ try:
     from ..config import ADMIN_PREFIX, BASE_DIR
     from ..crud import (
         AdminOperationError, AlerteAccessor, AnaliticeAccessor, CapitoleAccessor,
-        CartiAccessor, CategoriiAccessor, CereriRetragereAccessor, ComentariiAccessor,
+        CartiAccessor, CategoriiAccessor, CereriRetragereAccessor,
         EvenimenteAccessor, NiveleAccessor, NotificariAccessor, PlatiAccessor,
-        RapoarteAccessor, RecenziiAccessor, SessionLocal, SetariAccessor,
+        RapoarteAccessor, SessionLocal, SetariAccessor,
         UtilizatoriAccessor,
     )
+    from ..community_accessors import ComentariiAccessor, RecenziiAccessor
 except ImportError:
     from config import ADMIN_PREFIX, BASE_DIR
     from crud import (
         AdminOperationError, AlerteAccessor, AnaliticeAccessor, CapitoleAccessor,
-        CartiAccessor, CategoriiAccessor, CereriRetragereAccessor, ComentariiAccessor,
+        CartiAccessor, CategoriiAccessor, CereriRetragereAccessor,
         EvenimenteAccessor, NiveleAccessor, NotificariAccessor, PlatiAccessor,
-        RapoarteAccessor, RecenziiAccessor, SessionLocal, SetariAccessor,
+        RapoarteAccessor, SessionLocal, SetariAccessor,
         UtilizatoriAccessor,
     )
+    from community_accessors import ComentariiAccessor, RecenziiAccessor
 
 
 templates = Jinja2Templates(directory=str(BASE_DIR / 'templates'))
