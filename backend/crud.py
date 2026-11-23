@@ -552,7 +552,7 @@ class CereriRetragereAccessor:
         ).order_by(Utilizatori.nume_utilizator).all()
 
     def proceseaza_cerere(self, cerere_id: int, noua_stare: str, id_admin_procesare: int, observatii: str | None):
-        from models import CereriRetragere, Utilizatori
+        from models import CereriRetragere, Utilizatori, VenituriAutori
         if noua_stare not in {'aprobata', 'respinsa'}:
             raise AdminOperationError("Starea cererii de retragere nu este validă.")
         admin = self.db.query(Utilizatori).filter(
@@ -567,6 +567,19 @@ class CereriRetragereAccessor:
             return None
         if cerere.stare != 'in_asteptare':
             raise AdminOperationError("Această cerere a fost deja procesată și nu mai poate fi modificată.")
+        if noua_stare == 'aprobata':
+            venituri = self.db.query(VenituriAutori).filter(
+                VenituriAutori.id_autor == cerere.id_autor,
+                VenituriAutori.este_anulat.is_(False),
+            ).with_for_update().all()
+            retrageri = self.db.query(CereriRetragere).filter(
+                CereriRetragere.id_autor == cerere.id_autor,
+                CereriRetragere.stare == 'aprobata',
+            ).with_for_update().all()
+            venit_total = sum((venit.suma_castigata for venit in venituri), start=0)
+            retrageri_aprobate = sum((retragere.suma for retragere in retrageri), start=0)
+            if cerere.suma > venit_total - retrageri_aprobate:
+                raise AdminOperationError('Cererea depășește venitul disponibil al autorului.')
         cerere.stare = noua_stare
         cerere.data_procesarii = datetime.datetime.now(datetime.UTC)
         cerere.id_admin_procesare = admin.id
