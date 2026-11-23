@@ -15,10 +15,10 @@ try:
         CartiAccessor, CategoriiAccessor, CereriRetragereAccessor,
         EvenimenteAccessor, NiveleAccessor, NotificariAccessor, PlatiAccessor,
         RapoarteAccessor, SessionLocal, SetariAccessor,
-        UtilizatoriAccessor,
     )
     from ..community_accessors import ComentariiAccessor, RecenziiAccessor
     from ..services.author_finance import AuthorFinanceService
+    from ..user_accessors import UtilizatoriAccessor
 except ImportError:
     from config import ADMIN_PREFIX, BASE_DIR
     from crud import (
@@ -26,10 +26,10 @@ except ImportError:
         CartiAccessor, CategoriiAccessor, CereriRetragereAccessor,
         EvenimenteAccessor, NiveleAccessor, NotificariAccessor, PlatiAccessor,
         RapoarteAccessor, SessionLocal, SetariAccessor,
-        UtilizatoriAccessor,
     )
     from community_accessors import ComentariiAccessor, RecenziiAccessor
     from services.author_finance import AuthorFinanceService
+    from user_accessors import UtilizatoriAccessor
 
 
 templates = Jinja2Templates(directory=str(BASE_DIR / 'templates'))
