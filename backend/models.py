@@ -72,8 +72,8 @@ class Utilizatori(Base):
         CheckConstraint("rol::text = ANY (ARRAY['cititor'::character varying, 'autor'::character varying, 'admin'::character varying]::text[])", name='utilizatori_rol_check'),
         ForeignKeyConstraint(['id_nivel_curent'], ['nivele_abonament.id'], ondelete='SET NULL', name='utilizatori_id_nivel_curent_fkey'),
         PrimaryKeyConstraint('id', name='utilizatori_pkey'),
-        UniqueConstraint('email', name='utilizatori_email_key'),
-        UniqueConstraint('nume_utilizator', name='utilizatori_nume_utilizator_key')
+        Index('uq_utilizatori_email_activ', text('lower(email)'), unique=True, postgresql_where=text('NOT este_sters')),
+        Index('uq_utilizatori_nume_activ', text('lower(nume_utilizator)'), unique=True, postgresql_where=text('NOT este_sters')),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -120,7 +120,8 @@ class Carti(Base):
     __tablename__ = 'carti'
     __table_args__ = (
         ForeignKeyConstraint(['id_autor'], ['utilizatori.id'], ondelete='CASCADE', name='carti_id_autor_fkey'),
-        PrimaryKeyConstraint('id', name='carti_pkey')
+        PrimaryKeyConstraint('id', name='carti_pkey'),
+        Index('uq_carti_autor_titlu_activ', 'id_autor', text('lower(titlu)'), unique=True, postgresql_where=text('NOT este_sters')),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -284,7 +285,7 @@ class Capitole(Base):
         CheckConstraint('cost_puncte >= 0', name='capitole_cost_pozitiv_check'),
         ForeignKeyConstraint(['id_carte'], ['carti.id'], ondelete='CASCADE', name='capitole_id_carte_fkey'),
         PrimaryKeyConstraint('id', name='capitole_pkey'),
-        UniqueConstraint('id_carte', 'numar_capitol', name='unique_book_chapter')
+        Index('uq_capitole_carte_numar_activ', 'id_carte', 'numar_capitol', unique=True, postgresql_where=text('NOT este_sters')),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
