@@ -13,6 +13,7 @@ try:  # Compatibil cu `uvicorn backend.main:app` și `uvicorn main:app` din back
     from .admin.common import AdminOperationError, AdminValidationError, return_to_form, templates
     from .admin.router import admin_router
     from .api_router import api_router
+    from .authorization import get_active_admin
     from .authentication import authenticate_admin
     from .config import ADMIN_LEGACY_PREFIXES, ADMIN_PREFIX, FRONTEND_DIST_DIR
     from .crud import SessionLocal
@@ -23,6 +24,7 @@ except ImportError:
     from admin.common import AdminOperationError, AdminValidationError, return_to_form, templates
     from admin.router import admin_router
     from api_router import api_router
+    from authorization import get_active_admin
     from authentication import authenticate_admin
     from config import ADMIN_LEGACY_PREFIXES, ADMIN_PREFIX, FRONTEND_DIST_DIR
     from crud import SessionLocal
@@ -96,12 +98,7 @@ async def protect_admin_area(request: Request, call_next):
     db = SessionLocal()
     try:
         session = AccessSessionService(db).get_active_session(request.cookies.get(ACCESS_COOKIE_NAME))
-        administrator = db.query(Utilizatori).filter(
-            Utilizatori.id == session.id_utilizator,
-            Utilizatori.rol == 'admin',
-            Utilizatori.este_sters.is_(False),
-            Utilizatori.stare_cont == 'activ',
-        ).first() if session and session.id_utilizator else None
+        administrator = get_active_admin(db, session.id_utilizator) if session and session.id_utilizator else None
         if not administrator:
             destination = f'{ADMIN_PREFIX}{path[len(ADMIN_PREFIX):]}'
             return RedirectResponse(f'{ADMIN_PREFIX}/login?{urlencode({"next": destination})}', status_code=303)

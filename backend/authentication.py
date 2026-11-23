@@ -16,9 +16,11 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 try:
-    from .models import Utilizatori
+    from .authorization import ADMIN_ROLE
+    from .models import Utilizatori, UtilizatorRol
 except ImportError:
-    from models import Utilizatori
+    from authorization import ADMIN_ROLE
+    from models import Utilizatori, UtilizatorRol
 
 
 _SCRYPT_N = 2**14
@@ -60,8 +62,10 @@ def verify_password(password: str, encoded_password: str) -> bool:
 
 def authenticate_admin(db: Session, identifier: str, password: str) -> Utilizatori | None:
     identifier = identifier.strip()
-    admin = db.query(Utilizatori).filter(
-        Utilizatori.rol == 'admin',
+    admin = db.query(Utilizatori).join(
+        UtilizatorRol, UtilizatorRol.id_utilizator == Utilizatori.id,
+    ).filter(
+        UtilizatorRol.cod_rol == ADMIN_ROLE,
         Utilizatori.este_sters.is_(False),
         Utilizatori.stare_cont == 'activ',
         or_(Utilizatori.nume_utilizator == identifier, Utilizatori.email == identifier),
