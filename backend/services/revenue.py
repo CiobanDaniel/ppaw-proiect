@@ -9,10 +9,10 @@ from typing import Iterable
 
 try:
     from ..crud import AdminOperationError, commit_or_raise
-    from ..models import CereriRetragere, Utilizatori, VenituriAutori
+    from ..models import CereriRetragere, ProfilAutor, Utilizatori, VenituriAutori
 except ImportError:
     from crud import AdminOperationError, commit_or_raise
-    from models import CereriRetragere, Utilizatori, VenituriAutori
+    from models import CereriRetragere, ProfilAutor, Utilizatori, VenituriAutori
 
 
 REVENUE_HOLD_DAYS = 30
@@ -103,14 +103,17 @@ class RevenueService:
         if amount < MINIMUM_WITHDRAWAL_AMOUNT:
             raise AdminOperationError(f'Pragul minim de retragere este {MINIMUM_WITHDRAWAL_AMOUNT} RON.')
 
-        author = self.db.query(Utilizatori).filter(
+        author = self.db.query(Utilizatori).join(
+            ProfilAutor, ProfilAutor.id_utilizator == Utilizatori.id,
+        ).filter(
             Utilizatori.id == author_id,
-            Utilizatori.rol == 'autor',
             Utilizatori.este_sters.is_(False),
             Utilizatori.stare_cont == 'activ',
+            ProfilAutor.stare_creator == 'activ',
+            ProfilAutor.stare_verificare_retragere == 'verificat',
         ).with_for_update().first()
         if not author:
-            raise AdminOperationError('Doar un autor activ poate solicita o retragere.')
+            raise AdminOperationError('Retragerea necesită un profil de creator activ și verificat.')
 
         self.expire_pending_requests(now)
         balance = self.get_balance(author_id, now, lock=True)

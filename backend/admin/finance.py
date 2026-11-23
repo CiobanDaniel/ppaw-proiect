@@ -25,9 +25,9 @@ def author_finance_dashboard(request: Request, author_id: int, service=Depends(g
     dashboard = service.get_dashboard(author_id)
     if not dashboard:
         raise AdminValidationError('Autorul nu este activ sau nu există.')
-    autor, sold, cereri = dashboard
+    autor, profil_autor, sold, cereri = dashboard
     return templates.TemplateResponse(request, 'admin/authors/finance.html', {
-        'autori': service.get_authors(), 'autor': autor, 'sold': sold, 'cereri': cereri,
+        'autori': service.get_authors(), 'autor': autor, 'profil_autor': profil_autor, 'sold': sold, 'cereri': cereri,
     })
 
 
