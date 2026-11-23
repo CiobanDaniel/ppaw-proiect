@@ -568,6 +568,11 @@ class CereriRetragereAccessor:
         if cerere.stare != 'in_asteptare':
             raise AdminOperationError("Această cerere a fost deja procesată și nu mai poate fi modificată.")
         if noua_stare == 'aprobata':
+            autor = self.db.query(Utilizatori).filter(
+                Utilizatori.id == cerere.id_autor,
+            ).with_for_update().first()
+            if not autor:
+                raise AdminOperationError('Autorul asociat cererii nu mai există.')
             venituri = self.db.query(VenituriAutori).filter(
                 VenituriAutori.id_autor == cerere.id_autor,
                 VenituriAutori.este_anulat.is_(False),
