@@ -22,6 +22,21 @@
 {% if profil_autor.stare_verificare_retragere != 'verificat' %}
 <div class="alert alert-warning">Creatorul este <strong>{{ profil_autor.stare_creator }}</strong>, iar retragerile sunt blocate până la verificarea profilului de plată.</div>
 {% endif %}
+<div class="card shadow-sm mb-4"><div class="card-body">
+    <h4 class="h5">Verificare retrageri</h4>
+    <p class="mb-3">Stare curentă: <strong>{{ profil_autor.stare_verificare_retragere }}</strong></p>
+    {% if profil_autor.stare_verificare_retragere in ['neinceputa', 'respins'] %}
+        <form action="/autori/{{ autor.id }}/finante/verificare/solicita" method="post"><button class="btn btn-outline-primary" type="submit">Trimite spre verificare</button></form>
+    {% elif profil_autor.stare_verificare_retragere == 'in_verificare' %}
+        <form action="/autori/{{ autor.id }}/finante/verificare/decizie" method="post" class="row g-3 align-items-end">
+            <div class="col-md-4"><label class="form-label">Decizie</label><select name="decizie" class="form-select"><option value="verificat">Verifică</option><option value="respins">Respinge</option></select></div>
+            <div class="col-md-5"><label class="form-label">Observații</label><input name="observatii" class="form-control" maxlength="1000"></div>
+            <div class="col-md-auto"><button class="btn btn-primary" type="submit">Salvează</button></div>
+        </form>
+    {% elif profil_autor.observatii_verificare %}
+        <p class="text-muted mb-0">Observații: {{ profil_autor.observatii_verificare }}</p>
+    {% endif %}
+</div></div>
 <div class="row g-3 mb-4">
     <div class="col-md-3"><div class="card border-warning h-100"><div class="card-body"><small class="text-muted">În așteptare</small><div class="fs-4 fw-bold text-warning">{{ sold.in_asteptare }} RON</div></div></div></div>
     <div class="col-md-3"><div class="card border-success h-100"><div class="card-body"><small class="text-muted">Disponibil brut</small><div class="fs-4 fw-bold text-success">{{ sold.disponibil_brut }} RON</div></div></div></div>

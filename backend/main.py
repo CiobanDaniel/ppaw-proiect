@@ -108,6 +108,7 @@ async def protect_admin_area(request: Request, call_next):
     request.scope['path'] = path[len(ADMIN_PREFIX):] or '/'
     request.scope['raw_path'] = request.scope['path'].encode('utf-8')
     request.state.is_admin_route = True
+    request.state.admin_user_id = administrator.id
     return await call_next(request)
 
 

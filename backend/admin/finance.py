@@ -39,6 +39,21 @@ def author_finance_withdrawal(
     return redirect_with_feedback(f'/autori/{author_id}/finante', 'success', 'Cererea de retragere a fost rezervată.')
 
 
+@router.post('/autori/{author_id}/finante/verificare/solicita')
+def author_finance_request_verification(author_id: int, service=Depends(get_author_finance_service)):
+    service.request_verification(author_id)
+    return redirect_with_feedback(f'/autori/{author_id}/finante', 'success', 'Profilul a fost trimis spre verificare.')
+
+
+@router.post('/autori/{author_id}/finante/verificare/decizie')
+def author_finance_resolve_verification(
+    request: Request, author_id: int, decizie: str = Form(...), observatii: Optional[str] = Form(None),
+    service=Depends(get_author_finance_service),
+):
+    service.resolve_verification(author_id, request.state.admin_user_id, decizie, observatii)
+    return redirect_with_feedback(f'/autori/{author_id}/finante', 'success', 'Verificarea profilului a fost actualizată.')
+
+
 @router.get('/abonamente')
 def subscriptions_index(request: Request, accessor=Depends(get_levels_accessor)):
     return templates.TemplateResponse(request, 'admin/subscriptions/index.html', {'nivele': accessor.get_toate_nivelele()})
