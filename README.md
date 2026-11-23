@@ -117,6 +117,7 @@ Ambele comenzi sunt suportate.
 - Ștergerea din interfață este logică pentru utilizatori, cărți, capitole, recenzii și comentarii; sesiunile unui utilizator șters sunt revocate.
 - Baza de date validează stările principale, intervalele de date, soldul de puncte, unicitatea numelor de categorii și a cheilor de configurare.
 - Rambursările anulează abonamentul, punctele și veniturile autorului asociate. Cererile de retragere aprobate nu pot depăși venitul neanulat disponibil.
+- Fiecare venit devine disponibil după 30 de zile. O cerere de retragere necesită minimum 50 RON, rezervă soldul pentru șapte zile și expiră automat dacă nu este procesată.
 - Istoricul plăților, retragerilor, veniturilor, abonamentelor, rapoartelor și tranzacțiilor de puncte este protejat de ștergerile fizice în cascadă.
 
 După actualizarea codului, rulează întotdeauna migrările înainte de pornirea aplicației:
