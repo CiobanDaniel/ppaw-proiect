@@ -91,8 +91,8 @@ def reviews_edit_post(rec_id: int, nota: int = Form(...), text_comentariu: str =
 
 @router.post('/recenzii/stergere/{rec_id}')
 def reviews_delete_post(rec_id: int, accessor=Depends(get_reviews_accessor)):
-    get_or_404(accessor.hard_delete(rec_id), 'Recenzia')
-    return redirect_with_feedback('/recenzii', 'success', 'Recenzia a fost ștearsă definitiv.')
+    get_or_404(accessor.soft_delete(rec_id), 'Recenzia')
+    return redirect_with_feedback('/recenzii', 'success', 'Recenzia a fost ștearsă logic.')
 
 
 @router.get('/comentarii')
@@ -114,5 +114,5 @@ def comments_edit_post(com_id: int, continut: str = Form(...), accessor=Depends(
 
 @router.post('/comentarii/stergere/{com_id}')
 def comments_delete_post(com_id: int, accessor=Depends(get_comments_accessor)):
-    get_or_404(accessor.hard_delete(com_id), 'Comentariul')
-    return redirect_with_feedback('/comentarii', 'success', 'Comentariul a fost șters definitiv.')
+    get_or_404(accessor.soft_delete(com_id), 'Comentariul')
+    return redirect_with_feedback('/comentarii', 'success', 'Comentariul a fost șters logic.')

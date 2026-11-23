@@ -368,6 +368,7 @@ class Recenzii(Base):
     nota: Mapped[Optional[int]] = mapped_column(Integer)
     text_comentariu: Mapped[Optional[str]] = mapped_column(Text)
     data_crearii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), server_default=text('CURRENT_TIMESTAMP'))
+    este_sters: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
 
     carti: Mapped[Optional['Carti']] = relationship('Carti', back_populates='recenzii')
     utilizatori: Mapped[Optional['Utilizatori']] = relationship('Utilizatori', back_populates='recenzii')
@@ -407,6 +408,7 @@ class Comentarii(Base):
     id_capitol: Mapped[Optional[int]] = mapped_column(Integer)
     id_utilizator: Mapped[Optional[int]] = mapped_column(Integer)
     data_crearii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), server_default=text('CURRENT_TIMESTAMP'))
+    este_sters: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
 
     capitole: Mapped[Optional['Capitole']] = relationship('Capitole', back_populates='comentarii')
     utilizatori: Mapped[Optional['Utilizatori']] = relationship('Utilizatori', back_populates='comentarii')
