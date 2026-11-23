@@ -151,7 +151,7 @@ class CereriRetragere(Base):
     __table_args__ = (
         CheckConstraint('suma >= 0', name='cereri_retragere_suma_pozitiva_check'),
         CheckConstraint("stare IN ('in_asteptare', 'aprobata', 'respinsa')", name='cereri_retragere_stare_check'),
-        ForeignKeyConstraint(['id_autor'], ['utilizatori.id'], ondelete='CASCADE', name='cereri_retragere_id_autor_fkey'),
+        ForeignKeyConstraint(['id_autor'], ['utilizatori.id'], ondelete='SET NULL', name='cereri_retragere_id_autor_fkey'),
         ForeignKeyConstraint(['id_admin_procesare'], ['utilizatori.id'], ondelete='SET NULL', name='cereri_retragere_id_admin_procesare_fkey'),
         PrimaryKeyConstraint('id', name='cereri_retragere_pkey')
     )
@@ -191,7 +191,7 @@ class Plati(Base):
     __table_args__ = (
         CheckConstraint('suma_reala >= 0', name='plati_suma_pozitiva_check'),
         CheckConstraint("stare IN ('finalizat', 'rambursat')", name='plati_stare_check'),
-        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='CASCADE', name='plati_id_utilizator_fkey'),
+        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='SET NULL', name='plati_id_utilizator_fkey'),
         ForeignKeyConstraint(['id_admin_rambursare'], ['utilizatori.id'], ondelete='SET NULL', name='plati_id_admin_rambursare_fkey'),
         PrimaryKeyConstraint('id', name='plati_pkey')
     )
@@ -218,7 +218,7 @@ class RapoarteContinut(Base):
     __table_args__ = (
         ForeignKeyConstraint(['id_admin_rezolvare'], ['utilizatori.id'], ondelete='SET NULL', name='rapoarte_continut_id_admin_rezolvare_fkey'),
         CheckConstraint("stare IN ('deschis', 'rezolvat', 'respins')", name='rapoarte_continut_stare_check'),
-        ForeignKeyConstraint(['id_raportor'], ['utilizatori.id'], ondelete='CASCADE', name='rapoarte_continut_id_raportor_fkey'),
+        ForeignKeyConstraint(['id_raportor'], ['utilizatori.id'], ondelete='SET NULL', name='rapoarte_continut_id_raportor_fkey'),
         PrimaryKeyConstraint('id', name='rapoarte_continut_pkey')
     )
 
@@ -239,7 +239,7 @@ class RapoarteContinut(Base):
 class TranzactiiPuncte(Base):
     __tablename__ = 'tranzactii_puncte'
     __table_args__ = (
-        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='CASCADE', name='tranzactii_puncte_id_utilizator_fkey'),
+        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='SET NULL', name='tranzactii_puncte_id_utilizator_fkey'),
         PrimaryKeyConstraint('id', name='tranzactii_puncte_pkey')
     )
 
@@ -330,11 +330,11 @@ t_categorii_carti = Table(
 class IstoricAbonamente(Base):
     __tablename__ = 'istoric_abonamente'
     __table_args__ = (
-        ForeignKeyConstraint(['id_nivel'], ['nivele_abonament.id'], ondelete='CASCADE', name='istoric_abonamente_id_nivel_fkey'),
+        ForeignKeyConstraint(['id_nivel'], ['nivele_abonament.id'], ondelete='SET NULL', name='istoric_abonamente_id_nivel_fkey'),
         CheckConstraint('data_sfarsit > data_inceput', name='istoric_abonamente_interval_valid_check'),
         CheckConstraint("stare IN ('activ', 'anulat', 'expirat')", name='istoric_abonamente_stare_check'),
         ForeignKeyConstraint(['id_plata'], ['plati.id'], ondelete='SET NULL', name='istoric_abonamente_id_plata_fkey'),
-        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='CASCADE', name='istoric_abonamente_id_utilizator_fkey'),
+        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='SET NULL', name='istoric_abonamente_id_utilizator_fkey'),
         PrimaryKeyConstraint('id', name='istoric_abonamente_pkey'),
         Index('uq_istoric_abonamente_utilizator_activ', 'id_utilizator', unique=True, postgresql_where=text("stare = 'activ'")),
     )
@@ -376,7 +376,7 @@ class Recenzii(Base):
 class VenituriAutori(Base):
     __tablename__ = 'venituri_autori'
     __table_args__ = (
-        ForeignKeyConstraint(['id_autor'], ['utilizatori.id'], ondelete='CASCADE', name='venituri_autori_id_autor_fkey'),
+        ForeignKeyConstraint(['id_autor'], ['utilizatori.id'], ondelete='SET NULL', name='venituri_autori_id_autor_fkey'),
         ForeignKeyConstraint(['id_plata_sursa'], ['plati.id'], ondelete='SET NULL', name='venituri_autori_id_plata_sursa_fkey'),
         PrimaryKeyConstraint('id', name='venituri_autori_pkey')
     )
