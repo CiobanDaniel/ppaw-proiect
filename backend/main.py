@@ -100,6 +100,7 @@ async def protect_admin_area(request: Request, call_next):
             Utilizatori.id == session.id_utilizator,
             Utilizatori.rol == 'admin',
             Utilizatori.este_sters.is_(False),
+            Utilizatori.stare_cont == 'activ',
         ).first() if session and session.id_utilizator else None
         if not administrator:
             destination = f'{ADMIN_PREFIX}{path[len(ADMIN_PREFIX):]}'
