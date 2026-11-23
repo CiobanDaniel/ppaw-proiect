@@ -149,11 +149,12 @@ class Carti(Base):
 class CereriRetragere(Base):
     __tablename__ = 'cereri_retragere'
     __table_args__ = (
-        CheckConstraint('suma >= 0', name='cereri_retragere_suma_pozitiva_check'),
-        CheckConstraint("stare IN ('in_asteptare', 'aprobata', 'respinsa')", name='cereri_retragere_stare_check'),
+        CheckConstraint('suma > 0', name='cereri_retragere_suma_pozitiva_check'),
+        CheckConstraint("stare IN ('in_asteptare', 'aprobata', 'respinsa', 'expirata')", name='cereri_retragere_stare_check'),
         ForeignKeyConstraint(['id_autor'], ['utilizatori.id'], ondelete='SET NULL', name='cereri_retragere_id_autor_fkey'),
         ForeignKeyConstraint(['id_admin_procesare'], ['utilizatori.id'], ondelete='SET NULL', name='cereri_retragere_id_admin_procesare_fkey'),
-        PrimaryKeyConstraint('id', name='cereri_retragere_pkey')
+        PrimaryKeyConstraint('id', name='cereri_retragere_pkey'),
+        Index('ix_cereri_retragere_autor_rezervare', 'id_autor', 'stare', 'expira_la'),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -161,6 +162,9 @@ class CereriRetragere(Base):
     id_autor: Mapped[Optional[int]] = mapped_column(Integer)
     stare: Mapped[Optional[str]] = mapped_column(String(20), server_default=text("'in_asteptare'::character varying"))
     data_crearii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), server_default=text('CURRENT_TIMESTAMP'))
+    expira_la: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, server_default=text("CURRENT_TIMESTAMP + INTERVAL '7 days'"),
+    )
     data_procesarii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
     id_admin_procesare: Mapped[Optional[int]] = mapped_column(Integer)
     observatii_procesare: Mapped[Optional[str]] = mapped_column(Text)
@@ -377,9 +381,12 @@ class Recenzii(Base):
 class VenituriAutori(Base):
     __tablename__ = 'venituri_autori'
     __table_args__ = (
+        CheckConstraint('suma_castigata >= 0', name='venituri_autori_suma_non_negativa_check'),
+        CheckConstraint('comision_platforma >= 0', name='venituri_autori_comision_non_negativ_check'),
         ForeignKeyConstraint(['id_autor'], ['utilizatori.id'], ondelete='SET NULL', name='venituri_autori_id_autor_fkey'),
         ForeignKeyConstraint(['id_plata_sursa'], ['plati.id'], ondelete='SET NULL', name='venituri_autori_id_plata_sursa_fkey'),
-        PrimaryKeyConstraint('id', name='venituri_autori_pkey')
+        PrimaryKeyConstraint('id', name='venituri_autori_pkey'),
+        Index('ix_venituri_autori_disponibilitate', 'id_autor', 'este_anulat', 'devine_disponibil_la'),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -388,6 +395,9 @@ class VenituriAutori(Base):
     id_autor: Mapped[Optional[int]] = mapped_column(Integer)
     id_plata_sursa: Mapped[Optional[int]] = mapped_column(Integer)
     data_crearii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), server_default=text('CURRENT_TIMESTAMP'))
+    devine_disponibil_la: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, server_default=text("CURRENT_TIMESTAMP + INTERVAL '30 days'"),
+    )
     este_anulat: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
     data_anularii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
 
