@@ -42,9 +42,32 @@ class CartiAccessor:
         return self.db.query(Carti).filter(Carti.este_sters.is_(False)).all()
 
     def get_autori_pentru_dropdown(self):
-        # Extrage utilizatorii pentru formularul de Create
-        from models import Utilizatori
-        return self.db.query(Utilizatori).filter(Utilizatori.rol == 'autor', Utilizatori.este_sters.is_(False)).order_by(Utilizatori.nume_utilizator).all()
+        from models import ProfilAutor, Utilizatori
+        return self.db.query(Utilizatori).join(
+            ProfilAutor, ProfilAutor.id_utilizator == Utilizatori.id,
+        ).filter(
+            Utilizatori.este_sters.is_(False),
+            ProfilAutor.stare_creator.in_(['nevalidat', 'activ']),
+        ).order_by(Utilizatori.nume_utilizator).all()
+
+    def _get_creator_profile(self, author_id: int):
+        from models import ProfilAutor, Utilizatori
+        return self.db.query(ProfilAutor).join(
+            Utilizatori, Utilizatori.id == ProfilAutor.id_utilizator,
+        ).filter(
+            ProfilAutor.id_utilizator == author_id,
+            Utilizatori.este_sters.is_(False),
+            Utilizatori.stare_cont == 'activ',
+            ProfilAutor.stare_creator.in_(['nevalidat', 'activ']),
+        ).first()
+
+    @staticmethod
+    def _activate_creator_on_publish(profile, state: str) -> None:
+        if state == 'publicat' and profile.stare_creator != 'activ':
+            profile.stare_creator = 'activ'
+            profile.data_activarii = datetime.datetime.now(datetime.UTC)
+        if state == 'publicat':
+            profile.ultima_publicare_la = datetime.datetime.now(datetime.UTC)
 
     def _active_title_conflict(self, author_id: int, title: str, exclude_id: int | None = None):
         from models import Carti
@@ -60,9 +83,9 @@ class CartiAccessor:
     def add_carte(self, titlu: str, id_autor: int, descriere: str, stare: str):
         # Salvează o carte nouă legată de un autor existent
         from models import Carti
-        autor = self.db.query(Utilizatori).filter(Utilizatori.id == id_autor, Utilizatori.rol == 'autor', Utilizatori.este_sters.is_(False)).first()
-        if not autor:
-            raise AdminOperationError("Selectează un utilizator cu rolul «autor».")
+        profil_autor = self._get_creator_profile(id_autor)
+        if not profil_autor:
+            raise AdminOperationError('Selectează un creator activ sau nevalidat.')
         if self._active_title_conflict(id_autor, titlu):
             raise AdminOperationError('Acest autor are deja o carte activă cu același titlu.')
         noua_carte = Carti(
@@ -72,6 +95,7 @@ class CartiAccessor:
             stare=stare
         )
         self.db.add(noua_carte)
+        self._activate_creator_on_publish(profil_autor, stare)
         commit_or_raise(self.db, "Cartea nu a putut fi salvată. Verifică datele introduse.")
 
     def get_carte_by_id(self, carte_id: int):
@@ -81,15 +105,16 @@ class CartiAccessor:
     def update_carte(self, carte_id: int, titlu: str, id_autor: int, descriere: str, stare: str):
         carte = self.get_carte_by_id(carte_id)
         if carte:
-            autor = self.db.query(Utilizatori).filter(Utilizatori.id == id_autor, Utilizatori.rol == 'autor', Utilizatori.este_sters.is_(False)).first()
-            if not autor:
-                raise AdminOperationError("Selectează un utilizator cu rolul «autor».")
+            profil_autor = self._get_creator_profile(id_autor)
+            if not profil_autor:
+                raise AdminOperationError('Selectează un creator activ sau nevalidat.')
             if self._active_title_conflict(id_autor, titlu, exclude_id=carte_id):
                 raise AdminOperationError('Acest autor are deja o carte activă cu același titlu.')
             carte.titlu = titlu
             carte.id_autor = id_autor
             carte.descriere = descriere
             carte.stare = stare
+            self._activate_creator_on_publish(profil_autor, stare)
             commit_or_raise(self.db, "Cartea nu a putut fi actualizată. Verifică datele introduse.")
             self.db.refresh(carte)
         return carte
