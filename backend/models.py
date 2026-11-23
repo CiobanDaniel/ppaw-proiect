@@ -286,6 +286,7 @@ class Capitole(Base):
         ForeignKeyConstraint(['id_carte'], ['carti.id'], ondelete='CASCADE', name='capitole_id_carte_fkey'),
         PrimaryKeyConstraint('id', name='capitole_pkey'),
         Index('uq_capitole_carte_numar_activ', 'id_carte', 'numar_capitol', unique=True, postgresql_where=text('NOT este_sters')),
+        Index('uq_capitole_carte_titlu_activ', 'id_carte', text('lower(titlu)'), unique=True, postgresql_where=text('NOT este_sters')),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

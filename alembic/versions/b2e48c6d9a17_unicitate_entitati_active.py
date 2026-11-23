@@ -24,9 +24,11 @@ def upgrade() -> None:
     op.create_index('uq_utilizatori_nume_activ', 'utilizatori', [sa.text('lower(nume_utilizator)')], unique=True, postgresql_where=sa.text('NOT este_sters'))
     op.create_index('uq_carti_autor_titlu_activ', 'carti', ['id_autor', sa.text('lower(titlu)')], unique=True, postgresql_where=sa.text('NOT este_sters'))
     op.create_index('uq_capitole_carte_numar_activ', 'capitole', ['id_carte', 'numar_capitol'], unique=True, postgresql_where=sa.text('NOT este_sters'))
+    op.create_index('uq_capitole_carte_titlu_activ', 'capitole', ['id_carte', sa.text('lower(titlu)')], unique=True, postgresql_where=sa.text('NOT este_sters'))
 
 
 def downgrade() -> None:
+    op.drop_index('uq_capitole_carte_titlu_activ', table_name='capitole')
     op.drop_index('uq_capitole_carte_numar_activ', table_name='capitole')
     op.drop_index('uq_carti_autor_titlu_activ', table_name='carti')
     op.drop_index('uq_utilizatori_nume_activ', table_name='utilizatori')

@@ -303,12 +303,15 @@ class CapitoleAccessor:
         from models import Carti
         return self.db.query(Carti).filter(Carti.este_sters.is_(False)).order_by(Carti.titlu).all()
 
-    def _active_chapter_number_conflict(self, book_id: int, chapter_number: int, exclude_id: int | None = None):
+    def _active_chapter_conflict(self, book_id: int, chapter_number: int, title: str, exclude_id: int | None = None):
         from models import Capitole
         query = self.db.query(Capitole).filter(
             Capitole.id_carte == book_id,
-            Capitole.numar_capitol == chapter_number,
             Capitole.este_sters.is_(False),
+            or_(
+                Capitole.numar_capitol == chapter_number,
+                func.lower(Capitole.titlu) == title.strip().lower(),
+            ),
         )
         if exclude_id is not None:
             query = query.filter(Capitole.id != exclude_id)
@@ -318,8 +321,8 @@ class CapitoleAccessor:
         from models import Capitole, Carti
         if not self.db.query(Carti).filter(Carti.id == id_carte, Carti.este_sters.is_(False)).first():
             raise AdminOperationError('Cartea selectată nu este disponibilă.')
-        if self._active_chapter_number_conflict(id_carte, numar_capitol):
-            raise AdminOperationError('Această carte are deja un capitol activ cu același număr.')
+        if self._active_chapter_conflict(id_carte, numar_capitol, titlu):
+            raise AdminOperationError('Această carte are deja un capitol activ cu același număr sau titlu.')
         nou_capitol = Capitole(
             id_carte=id_carte,
             numar_capitol=numar_capitol,
@@ -339,8 +342,8 @@ class CapitoleAccessor:
         if capitol:
             if not self.db.query(Carti).filter(Carti.id == id_carte, Carti.este_sters.is_(False)).first():
                 raise AdminOperationError('Cartea selectată nu este disponibilă.')
-            if self._active_chapter_number_conflict(id_carte, numar_capitol, exclude_id=cap_id):
-                raise AdminOperationError('Această carte are deja un capitol activ cu același număr.')
+            if self._active_chapter_conflict(id_carte, numar_capitol, titlu, exclude_id=cap_id):
+                raise AdminOperationError('Această carte are deja un capitol activ cu același număr sau titlu.')
             capitol.id_carte = id_carte
             capitol.numar_capitol = numar_capitol
             capitol.titlu = titlu
