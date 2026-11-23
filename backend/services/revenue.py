@@ -71,11 +71,16 @@ class RevenueService:
     def now() -> datetime:
         return datetime.now(UTC)
 
-    def get_balance(self, author_id: int, now: datetime | None = None, lock: bool = False) -> AuthorBalance:
+    def get_balance(
+        self, author_id: int, now: datetime | None = None, lock: bool = False,
+        exclude_request_id: int | None = None,
+    ) -> AuthorBalance:
         venituri = self.db.query(VenituriAutori).filter(
             VenituriAutori.id_autor == author_id,
         )
         cereri = self.db.query(CereriRetragere).filter(CereriRetragere.id_autor == author_id)
+        if exclude_request_id is not None:
+            cereri = cereri.filter(CereriRetragere.id != exclude_request_id)
         if lock:
             venituri = venituri.with_for_update()
             cereri = cereri.with_for_update()
