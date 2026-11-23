@@ -23,6 +23,7 @@ PPAW/
 │   ├── authentication.py       # Derivarea parolei și verificarea adminului
 │   ├── config.py               # Configurare comună
 │   ├── crud.py                 # Accesori SQLAlchemy
+│   ├── community_accessors.py   # Moderare pentru comentarii și recenzii
 │   ├── models.py               # Modele ORM
 │   └── main.py                 # Punct de intrare FastAPI
 ├── frontend/                   # React/Vite; `dist/` este produs de build
@@ -110,5 +111,18 @@ Ambele comenzi sunt suportate.
 ## Git și fișiere locale
 
 `.gitignore` exclude artefactele locale: medii virtuale, `__pycache__`, fișiere `.pyc`, directoare `tmp/`, buildul React, `.env`, loguri și cache-uri de test. Nu adăuga manual `frontend/dist`, fișiere temporare sau cache-uri Python în commituri.
+
+## Reguli de integritate
+
+- Ștergerea din interfață este logică pentru utilizatori, cărți, capitole, recenzii și comentarii; sesiunile unui utilizator șters sunt revocate.
+- Baza de date validează stările principale, intervalele de date, soldul de puncte, unicitatea numelor de categorii și a cheilor de configurare.
+- Rambursările anulează abonamentul, punctele și veniturile autorului asociate. Cererile de retragere aprobate nu pot depăși venitul neanulat disponibil.
+- Istoricul plăților, retragerilor, veniturilor, abonamentelor, rapoartelor și tranzacțiilor de puncte este protejat de ștergerile fizice în cascadă.
+
+După actualizarea codului, rulează întotdeauna migrările înainte de pornirea aplicației:
+
+```powershell
+.\.venv\Scripts\alembic.exe upgrade head
+```
 
 Pentru istoricul proiectului, păstrează commiturile mici și tematice, cu cel mult cinci fișiere per commit. Push-ul și PR-ul se fac după verificarea locală a tuturor commiturilor.
