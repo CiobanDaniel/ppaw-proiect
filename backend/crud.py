@@ -4,11 +4,13 @@ from sqlalchemy import create_engine, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 try:
+    from .authorization import get_active_admin, list_active_admins
     from .models import Utilizatori, Carti
     from . import models as _models
     import sys
     sys.modules.setdefault("models", _models)
 except ImportError:
+    from authorization import get_active_admin, list_active_admins
     from models import Utilizatori, Carti
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg2://postgres:3903@localhost:5432/proiect_codefirst")
@@ -408,18 +410,13 @@ class PlatiAccessor:
         return self.db.query(Plati).filter(Plati.id == plata_id).first()
 
     def get_admini(self):
-        from models import Utilizatori
-        return self.db.query(Utilizatori).filter(
-            Utilizatori.rol == 'admin', Utilizatori.este_sters.is_(False),
-        ).order_by(Utilizatori.nume_utilizator).all()
+        return list_active_admins(self.db)
 
     def anuleaza_plata_si_servicii(self, plata_id: int, id_admin: int, motiv: str):
         """Rambursare demonstrativă atomică, cu audit și fără rată de conversie inventată."""
         from models import Plati, IstoricAbonamente, TranzactiiPuncte, Utilizatori, VenituriAutori
 
-        admin = self.db.query(Utilizatori).filter(
-            Utilizatori.id == id_admin, Utilizatori.rol == 'admin', Utilizatori.este_sters.is_(False),
-        ).first()
+        admin = get_active_admin(self.db, id_admin)
         if not admin:
             raise AdminOperationError("Selectează un administrator valid pentru rambursare.")
 
@@ -493,10 +490,7 @@ class CereriRetragereAccessor:
         return self.db.query(CereriRetragere).filter(CereriRetragere.id == cerere_id).first()
 
     def get_admini(self):
-        from models import Utilizatori
-        return self.db.query(Utilizatori).filter(
-            Utilizatori.rol == 'admin', Utilizatori.este_sters.is_(False),
-        ).order_by(Utilizatori.nume_utilizator).all()
+        return list_active_admins(self.db)
 
     def proceseaza_cerere(self, cerere_id: int, noua_stare: str, id_admin_procesare: int, observatii: str | None):
         from models import CereriRetragere, Utilizatori
@@ -506,11 +500,7 @@ class CereriRetragereAccessor:
             from services.revenue import RevenueService
         if noua_stare not in {'aprobata', 'respinsa'}:
             raise AdminOperationError("Starea cererii de retragere nu este validă.")
-        admin = self.db.query(Utilizatori).filter(
-            Utilizatori.id == id_admin_procesare,
-            Utilizatori.rol == 'admin',
-            Utilizatori.este_sters.is_(False),
-        ).first()
+        admin = get_active_admin(self.db, id_admin_procesare)
         if not admin:
             raise AdminOperationError("Selectează un administrator valid pentru procesare.")
         revenue_service = RevenueService(self.db)
@@ -555,21 +545,13 @@ class RapoarteAccessor:
         return self.db.query(RapoarteContinut).filter(RapoarteContinut.id == rap_id).first()
 
     def get_admini(self):
-        from models import Utilizatori
-        # Returnăm doar utilizatorii care au rolul de 'admin' pentru a-i asocia ca rezolvitori
-        return self.db.query(Utilizatori).filter(
-            Utilizatori.rol == 'admin', Utilizatori.este_sters.is_(False),
-        ).all()
+        return list_active_admins(self.db)
 
     def rezolva_raport(self, rap_id: int, stare: str, id_admin_rezolvare: int):
         from models import RapoarteContinut, Utilizatori
         if stare not in {'rezolvat', 'respins'}:
             raise AdminOperationError('Starea de soluționare a raportului nu este validă.')
-        admin = self.db.query(Utilizatori).filter(
-            Utilizatori.id == id_admin_rezolvare,
-            Utilizatori.rol == 'admin',
-            Utilizatori.este_sters.is_(False),
-        ).first()
+        admin = get_active_admin(self.db, id_admin_rezolvare)
         if not admin:
             raise AdminOperationError("Selectează un administrator valid pentru soluționare.")
         raport = self.db.query(RapoarteContinut).filter(

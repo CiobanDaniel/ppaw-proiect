@@ -22,6 +22,16 @@ def get_active_admin(db: Session, user_id: int) -> Utilizatori | None:
     ).first()
 
 
+def list_active_admins(db: Session) -> list[Utilizatori]:
+    return db.query(Utilizatori).join(
+        UtilizatorRol, UtilizatorRol.id_utilizator == Utilizatori.id,
+    ).filter(
+        Utilizatori.este_sters.is_(False),
+        Utilizatori.stare_cont == 'activ',
+        UtilizatorRol.cod_rol == ADMIN_ROLE,
+    ).order_by(Utilizatori.nume_utilizator).all()
+
+
 def grant_role(db: Session, user_id: int, role_code: str) -> None:
     if not db.get(Roluri, role_code):
         raise ValueError(f'Rolul {role_code!r} nu este configurat.')
