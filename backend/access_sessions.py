@@ -89,6 +89,14 @@ class AccessSessionService:
             session.revocata_la = datetime.now(UTC)
             self.db.commit()
 
+    def revoke_user_sessions(self, user_id: int) -> None:
+        """Revocă toate sesiunile încă valabile ale unui utilizator."""
+        now = datetime.now(UTC)
+        self.db.query(SesiuniAcces).filter(
+            SesiuniAcces.id_utilizator == user_id,
+            SesiuniAcces.revocata_la.is_(None),
+        ).update({SesiuniAcces.revocata_la: now}, synchronize_session=False)
+
 
 def set_access_cookie(response: Response, token: str) -> None:
     response.set_cookie(

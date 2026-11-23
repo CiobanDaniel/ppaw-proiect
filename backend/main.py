@@ -95,7 +95,9 @@ async def protect_admin_area(request: Request, call_next):
     try:
         session = AccessSessionService(db).get_active_session(request.cookies.get(ACCESS_COOKIE_NAME))
         administrator = db.query(Utilizatori).filter(
-            Utilizatori.id == session.id_utilizator, Utilizatori.rol == 'admin'
+            Utilizatori.id == session.id_utilizator,
+            Utilizatori.rol == 'admin',
+            Utilizatori.este_sters.is_(False),
         ).first() if session and session.id_utilizator else None
         if not administrator:
             destination = f'{ADMIN_PREFIX}{path[len(ADMIN_PREFIX):]}'

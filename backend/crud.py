@@ -76,6 +76,14 @@ class UtilizatoriAccessor:
         if utilizator:
             if self._active_identity_conflict(nume_utilizator, email, exclude_id=user_id):
                 raise AdminOperationError('Există deja un utilizator activ cu acest nume sau email.')
+            if utilizator.rol == 'admin' and rol != 'admin':
+                are_alt_admin = self.db.query(Utilizatori).filter(
+                    Utilizatori.rol == 'admin',
+                    Utilizatori.este_sters.is_(False),
+                    Utilizatori.id != user_id,
+                ).first()
+                if not are_alt_admin:
+                    raise AdminOperationError('Nu poate fi modificat rolul ultimului administrator activ.')
             utilizator.nume_utilizator = nume_utilizator
             utilizator.email = email
             utilizator.rol = rol
@@ -98,6 +106,8 @@ class UtilizatoriAccessor:
             if not are_alt_admin:
                 raise AdminOperationError('Nu poate fi șters ultimul administrator activ.')
         utilizator.este_sters = True
+        from .access_sessions import AccessSessionService
+        AccessSessionService(self.db).revoke_user_sessions(utilizator.id)
         commit_or_raise(self.db, 'Utilizatorul nu a putut fi șters logic.')
         return utilizator
 

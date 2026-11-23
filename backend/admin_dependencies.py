@@ -20,6 +20,7 @@ def require_admin_api(request: Request, db: Session = Depends(get_db)) -> Utiliz
     administrator = db.query(Utilizatori).filter(
         Utilizatori.id == sesiune.id_utilizator,
         Utilizatori.rol == 'admin',
+        Utilizatori.este_sters.is_(False),
     ).first()
     if not administrator:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Contul nu are permisiuni de administrator.')
