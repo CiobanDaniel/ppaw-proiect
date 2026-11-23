@@ -56,7 +56,10 @@ def serialize_carte(carte, include_capitole: bool = False) -> CarteCatalogSchema
                 cost_puncte=capitol.cost_puncte or 0,
             )
             for capitol in sorted(
-                (capitol for capitol in carte.capitole if capitol.stare == 'publicat'),
+                (
+                    capitol for capitol in carte.capitole
+                    if capitol.stare == 'publicat' and not capitol.este_sters
+                ),
                 key=lambda capitol: capitol.numar_capitol,
             )
         ]
