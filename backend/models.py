@@ -100,6 +100,7 @@ class ProfilAutor(Base):
         CheckConstraint("stare_creator IN ('neactiv', 'nevalidat', 'activ', 'suspendat')", name='profiluri_autori_stare_creator_check'),
         CheckConstraint("stare_verificare_retragere IN ('neinceputa', 'in_verificare', 'verificat', 'respins', 'suspendat')", name='profiluri_autori_verificare_retragere_check'),
         ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='CASCADE', name='profiluri_autori_id_utilizator_fkey'),
+        ForeignKeyConstraint(['id_admin_verificare'], ['utilizatori.id'], ondelete='SET NULL', name='profiluri_autori_id_admin_verificare_fkey'),
         PrimaryKeyConstraint('id_utilizator', name='profiluri_autori_pkey'),
     )
 
@@ -108,10 +109,16 @@ class ProfilAutor(Base):
     stare_verificare_retragere: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'neinceputa'"))
     data_activarii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
     ultima_publicare_la: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
+    data_solicitarii_verificarii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
+    id_admin_verificare: Mapped[Optional[int]] = mapped_column(Integer)
     verificat_la: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
     suspendat_la: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
+    observatii_verificare: Mapped[Optional[str]] = mapped_column(Text)
 
-    utilizator: Mapped['Utilizatori'] = relationship('Utilizatori', back_populates='profil_autor', uselist=False)
+    utilizator: Mapped['Utilizatori'] = relationship(
+        'Utilizatori', foreign_keys=[id_utilizator], back_populates='profil_autor', uselist=False,
+    )
+    admin_verificare: Mapped[Optional['Utilizatori']] = relationship('Utilizatori', foreign_keys=[id_admin_verificare])
 
 
 class Utilizatori(Base):
@@ -165,7 +172,9 @@ class Utilizatori(Base):
     vizualizari_capitole: Mapped[list['VizualizariCapitole']] = relationship('VizualizariCapitole', back_populates='utilizatori')
     sesiuni_acces: Mapped[list['SesiuniAcces']] = relationship('SesiuniAcces', back_populates='utilizatori')
     roluri_asignate: Mapped[list['UtilizatorRol']] = relationship('UtilizatorRol', back_populates='utilizator')
-    profil_autor: Mapped[Optional['ProfilAutor']] = relationship('ProfilAutor', back_populates='utilizator', uselist=False)
+    profil_autor: Mapped[Optional['ProfilAutor']] = relationship(
+        'ProfilAutor', foreign_keys='[ProfilAutor.id_utilizator]', back_populates='utilizator', uselist=False,
+    )
 
 
 class Carti(Base):
