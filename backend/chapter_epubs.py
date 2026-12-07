@@ -14,12 +14,14 @@ try:
     from .chapter_images import lock_editable_book
     from .models import Capitole, Carti, EpubCapitol, Utilizatori
     from .services.chapter_access import can_access
+    from .services.epub_reader import EpubReadError, extract_epub_sections
 except ImportError:
     from account_router import require_user, same_origin
     from api_dependencies import get_db
     from chapter_images import lock_editable_book
     from models import Capitole, Carti, EpubCapitol, Utilizatori
     from services.chapter_access import can_access
+    from services.epub_reader import EpubReadError, extract_epub_sections
 
 router = APIRouter(prefix='/api/epub', tags=['EPUB'])
 MAX_EPUB_BYTES = 20 * 1024 * 1024
@@ -91,3 +93,14 @@ def download_epub(chapter_id: int, request: Request, db: Session = Depends(get_d
         'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store',
         'Content-Security-Policy': "default-src 'none'; sandbox",
     })
+
+
+@router.get('/capitol/{chapter_id}/citire')
+def read_epub(chapter_id: int, request: Request, db: Session = Depends(get_db)):
+    response = download_epub(chapter_id, request, db)
+    try:
+        sections = extract_epub_sections(response.body)
+    except EpubReadError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    from fastapi.responses import JSONResponse
+    return JSONResponse({'sectiuni': sections}, headers={'Cache-Control': 'private, no-store'})
