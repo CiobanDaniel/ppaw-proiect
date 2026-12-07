@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import ChapterTextEditor from './ChapterTextEditor'
 import ChapterImages from './ChapterImages'
 import ChapterEbook from './ChapterEbook'
+import ChapterVideo from './ChapterVideo'
 
 async function request(path, options = {}) {
   const response = await fetch(`/api/studio/carti/${path}`, {
@@ -46,7 +47,7 @@ export default function DraftEditor({ book, onClose, onSaved }) {
     try {
       const suffix = chapter ? `/${chapter.id}` : ''
       const saved = await request(`${book.id}/capitole${suffix}`, { method: 'POST', body: JSON.stringify(values) })
-      const current = { ...saved, imagini: chapter?.imagini || [], ebook: chapter?.ebook || null }
+      const current = { ...saved, imagini: chapter?.imagini || [], ebook: chapter?.ebook || null, video: chapter?.video || null }
       setChapters((previous) => [...previous.filter((item) => item.id !== saved.id), current].sort((a, b) => a.numar - b.numar))
       setChapter(current)
       setChapterFormVersion((version) => version + 1)
@@ -83,6 +84,11 @@ export default function DraftEditor({ book, onClose, onSaved }) {
     }} />}
     {chapter && <ChapterEbook key={chapter.id} chapter={chapter} onChanged={(ebook) => {
       const updated = { ...chapter, ebook }
+      setChapter(updated)
+      setChapters((previous) => previous.map((item) => item.id === updated.id ? updated : item))
+    }} />}
+    {chapter && <ChapterVideo key={chapter.id} chapter={chapter} onChanged={(video) => {
+      const updated = { ...chapter, video }
       setChapter(updated)
       setChapters((previous) => previous.map((item) => item.id === updated.id ? updated : item))
     }} />}

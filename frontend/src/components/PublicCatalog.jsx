@@ -55,6 +55,7 @@ export default function PublicCatalog({ language, t }) {
           <h1>{capitolCitit.titlu}</h1>
           <ChapterContent content={capitolCitit.continut} format={capitolCitit.format_continut} images={capitolCitit.imagini || []} />
           {capitolCitit.are_ebook && <p><a href={`/api/ebookuri/capitol/${capitolCitit.id}`}>{t('downloadPdf')}</a></p>}
+          {capitolCitit.are_video && <video controls preload="metadata" style={{ maxWidth: '100%' }} src={`/api/video/capitol/${capitolCitit.id}`} />}
         </article>
       </main>
     )
