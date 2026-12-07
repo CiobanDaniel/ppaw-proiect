@@ -9,15 +9,17 @@ from sqlalchemy.orm import Session
 try:
     from .access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, set_access_cookie
     from .api_dependencies import get_db
-    from .catalog_service import CapitolBlocatError, CatalogPublicService
+    from .catalog_service import CatalogPublicService
     from .models import EbookCapitol, ImaginiCapitol, VideoCapitol
     from .service_dependencies import get_cache
+    from .services.chapter_access import can_access
 except ImportError:
     from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, set_access_cookie
     from api_dependencies import get_db
-    from catalog_service import CapitolBlocatError, CatalogPublicService
+    from catalog_service import CatalogPublicService
     from models import EbookCapitol, ImaginiCapitol, VideoCapitol
     from service_dependencies import get_cache
+    from services.chapter_access import can_access
 
 
 public_catalog_router = APIRouter(prefix='/api/v1', tags=['Catalog public'])
@@ -116,12 +118,11 @@ def citeste_capitol_gratuit(
     db: Session = Depends(get_db),
 ):
     service = CatalogPublicService(db)
-    try:
-        capitol = service.get_capitol_gratuit(capitol_id)
-    except CapitolBlocatError as exc:
-        raise HTTPException(status_code=403, detail='Capitolul necesită autentificare și acces eligibil.') from exc
+    capitol = service.get_capitol_publicat(capitol_id)
     if not capitol:
         raise HTTPException(status_code=404, detail='Capitolul publicat nu a fost găsit.')
+    if not can_access(db, request, capitol, capitol.carti):
+        raise HTTPException(status_code=403, detail='Autentifică-te și deblochează capitolul cu puncte.')
     sesiune = asigura_sesiune(request, response, db)
     service.inregistreaza_vizualizare(capitol, sesiune)
     images = db.query(ImaginiCapitol).filter(

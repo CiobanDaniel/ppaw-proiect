@@ -8,10 +8,6 @@ except ImportError:
     from models import Capitole, Carti, SesiuniAcces, VizualizariCapitole
 
 
-class CapitolBlocatError(Exception):
-    pass
-
-
 class CatalogPublicService:
     def __init__(self, db: Session, cache=None):
         self.db = db
@@ -40,7 +36,7 @@ class CatalogPublicService:
             selectinload(Carti.capitole),
         ).filter(Carti.id == carte_id, Carti.stare == 'publicat', Carti.este_sters.is_(False)).first()
 
-    def get_capitol_gratuit(self, capitol_id: int) -> Capitole | None:
+    def get_capitol_publicat(self, capitol_id: int) -> Capitole | None:
         capitol = self.db.query(Capitole).options(joinedload(Capitole.carti)).join(Carti).filter(
             Capitole.id == capitol_id,
             Capitole.stare == 'publicat',
@@ -48,8 +44,6 @@ class CatalogPublicService:
             Carti.stare == 'publicat',
             Carti.este_sters.is_(False),
         ).first()
-        if capitol and not capitol.este_gratuit:
-            raise CapitolBlocatError
         return capitol
 
     def inregistreaza_vizualizare(self, capitol: Capitole, sesiune: SesiuniAcces) -> None:
