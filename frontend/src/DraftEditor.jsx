@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import ChapterTextEditor from './ChapterTextEditor'
 import ChapterImages from './ChapterImages'
+import ChapterEbook from './ChapterEbook'
 
 async function request(path, options = {}) {
   const response = await fetch(`/api/studio/carti/${path}`, {
@@ -45,7 +46,7 @@ export default function DraftEditor({ book, onClose, onSaved }) {
     try {
       const suffix = chapter ? `/${chapter.id}` : ''
       const saved = await request(`${book.id}/capitole${suffix}`, { method: 'POST', body: JSON.stringify(values) })
-      const current = { ...saved, imagini: chapter?.imagini || [] }
+      const current = { ...saved, imagini: chapter?.imagini || [], ebook: chapter?.ebook || null }
       setChapters((previous) => [...previous.filter((item) => item.id !== saved.id), current].sort((a, b) => a.numar - b.numar))
       setChapter(current)
       setChapterFormVersion((version) => version + 1)
@@ -54,7 +55,7 @@ export default function DraftEditor({ book, onClose, onSaved }) {
   }
 
   async function publishBook() {
-    if (!window.confirm('Publici cartea și toate capitolele ei active? Capitolele noi din studio sunt gratuite; cele existente își păstrează setările de acces. Editarea în studio nu este încă disponibilă după publicare.')) return
+    if (!window.confirm('Publici cartea și toate capitolele ei active? Capitolele noi din studio sunt gratuite; cele existente își păstrează setările de acces.')) return
     setError(''); setMessage(''); setBusy(true)
     try {
       const updated = await request(`${book.id}/publicare`, { method: 'POST', body: '{}' })
@@ -77,6 +78,11 @@ export default function DraftEditor({ book, onClose, onSaved }) {
       setChapters((previous) => previous.map((item) => item.id === updated.id ? updated : item))
     }} onChanged={(images) => {
       const updated = { ...chapter, imagini: images }
+      setChapter(updated)
+      setChapters((previous) => previous.map((item) => item.id === updated.id ? updated : item))
+    }} />}
+    {chapter && <ChapterEbook key={chapter.id} chapter={chapter} onChanged={(ebook) => {
+      const updated = { ...chapter, ebook }
       setChapter(updated)
       setChapters((previous) => previous.map((item) => item.id === updated.id ? updated : item))
     }} />}

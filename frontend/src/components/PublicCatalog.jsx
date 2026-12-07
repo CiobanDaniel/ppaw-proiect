@@ -54,6 +54,7 @@ export default function PublicCatalog({ language, t }) {
           <p className="eyebrow">{t('chapter')} {capitolCitit.numar_capitol}</p>
           <h1>{capitolCitit.titlu}</h1>
           <ChapterContent content={capitolCitit.continut} format={capitolCitit.format_continut} images={capitolCitit.imagini || []} />
+          {capitolCitit.are_ebook && <p><a href={`/api/ebookuri/capitol/${capitolCitit.id}`}>{t('downloadPdf')}</a></p>}
         </article>
       </main>
     )

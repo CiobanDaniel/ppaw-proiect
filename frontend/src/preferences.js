@@ -13,7 +13,7 @@ const messages = {
     pending: 'Descrierea acestei publicații va fi disponibilă în curând.',
     title: 'Descoperă povești create pentru tine.', platform: 'Platformă pentru creatori și cititori',
     intro: 'Poți explora gratuit capitolele publicate. O sesiune de guest este creată când începi să citești.',
-    browse: 'Ce poți citi acum', categories: 'Categorii', points: 'puncte', tagline: 'Lectură pentru orice moment',
+    browse: 'Ce poți citi acum', categories: 'Categorii', points: 'puncte', tagline: 'Lectură pentru orice moment', downloadPdf: 'Descarcă ebook-ul PDF',
   },
   en: {
     language: 'Language', theme: 'Theme', dark: 'Dark', light: 'Light',
@@ -27,7 +27,7 @@ const messages = {
     pending: 'A description for this publication will be available soon.',
     title: 'Discover stories made for you.', platform: 'A platform for creators and readers',
     intro: 'Explore free published chapters. A guest session is created when you start reading.',
-    browse: 'What you can read now', categories: 'Categories', points: 'points', tagline: 'Reading for every moment',
+    browse: 'What you can read now', categories: 'Categories', points: 'points', tagline: 'Reading for every moment', downloadPdf: 'Download PDF ebook',
   },
 }
 
