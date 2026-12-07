@@ -129,6 +129,7 @@ export default function RevisionEditor({ book, onClose, onPublished }) {
           <label>Text<textarea value={chapter.continut} onChange={(event) => changeChapter(chapter.id ?? chapter.cheie_noua, 'continut', event.target.value)} maxLength="200000" rows="8" /></label>
           <RevisionEbook bookId={book.id} chapter={chapter} disabled={busy || dirty} onUpload={changePdf} onRemove={(key) => changePdf(key, null)} />
           {chapter.video && <p>Acest capitol are un video publicat. Modificarea lui în revizie nu este încă disponibilă.</p>}
+          {chapter.epub && <p>Acest capitol are un EPUB publicat. Modificarea lui în revizie nu este încă disponibilă.</p>}
           {chapter.imagini.length > 0 && <p>Referințe disponibile: {chapter.imagini.map((image) => `[${image.sursa === 'revizie' ? 'imagine-noua' : 'imagine'}:${image.id}]`).join(' ')}</p>}
           <details><summary>Previzualizare</summary><ChapterContent content={chapter.continut} format={chapter.format_continut} images={chapter.imagini} /></details>
           <RevisionImages images={chapter.imagini} disabled={busy || dirty} onUpload={(file, alt) => uploadImage(chapter, file, alt)} onChange={(images) => changeChapter(chapter.id ?? chapter.cheie_noua, 'imagini', images)} />

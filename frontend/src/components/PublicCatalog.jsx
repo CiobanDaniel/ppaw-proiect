@@ -80,6 +80,7 @@ export default function PublicCatalog({ language, t }) {
       })
       const data = await response.json().catch(() => null)
       if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : t('unlockError'))
+      window.dispatchEvent(new CustomEvent('creatorhub:points', { detail: data.puncte }))
       await citesteCapitol(capitol.id)
     } catch (error) { setEroare(messageFrom(error)) }
   }
@@ -94,6 +95,7 @@ export default function PublicCatalog({ language, t }) {
           <ChapterContent content={capitolCitit.continut} format={capitolCitit.format_continut} images={capitolCitit.imagini || []} />
           {capitolCitit.are_ebook && <p><a href={`/api/ebookuri/capitol/${capitolCitit.id}?vizualizare=true`} target="_blank" rel="noopener noreferrer">{t('viewPdf')}</a> · <a href={`/api/ebookuri/capitol/${capitolCitit.id}`}>{t('downloadPdf')}</a></p>}
           {capitolCitit.are_video && <video controls preload="metadata" style={{ maxWidth: '100%' }} src={`/api/video/capitol/${capitolCitit.id}`} />}
+          {capitolCitit.are_epub && <p><a href={`/api/epub/capitol/${capitolCitit.id}`}>{t('downloadEpub')}</a></p>}
         </article>
       </main>
     )
