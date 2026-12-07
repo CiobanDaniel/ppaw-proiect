@@ -28,7 +28,7 @@ class StudioChapters:
             Capitole.id_carte == book_id, Capitole.este_sters.is_(False),
         ).order_by(Capitole.numar_capitol).all()
 
-    def save(self, user_id, book_id, number, title, content, chapter_id=None):
+    def save(self, user_id, book_id, number, title, content, chapter_id=None, content_format=None):
         profile = self.db.get(ProfilAutor, user_id)
         if not profile or profile.stare_creator == 'suspendat':
             raise AdminOperationError('Profilul de creator nu permite modificări.')
@@ -49,6 +49,8 @@ class StudioChapters:
         chapter.numar_capitol = number
         chapter.titlu = title.strip()
         chapter.continut = content
+        if content_format is not None:
+            chapter.format_continut = content_format
         try:
             self.db.commit()
         except IntegrityError as exc:

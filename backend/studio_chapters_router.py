@@ -1,5 +1,7 @@
 """Endpointuri pentru capitolele schițelor din studioul personal."""
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
@@ -24,11 +26,12 @@ class ChapterData(BaseModel):
     numar: int = Field(ge=1, le=2147483647)
     titlu: str = Field(min_length=1, max_length=150)
     continut: str = Field(default='', max_length=200000)
+    format_continut: Literal['text', 'markdown'] | None = None
 
 
 def serialize(chapter):
     return {'id': chapter.id, 'numar': chapter.numar_capitol, 'titlu': chapter.titlu,
-            'continut': chapter.continut, 'stare': chapter.stare}
+            'continut': chapter.continut, 'format_continut': chapter.format_continut, 'stare': chapter.stare}
 
 
 @router.get('/{book_id}/capitole')
@@ -41,7 +44,7 @@ def list_chapters(book_id: int, user: Utilizatori = Depends(require_user), db: S
 
 @router.post('/{book_id}/capitole', status_code=201)
 def create_chapter(book_id: int, payload: ChapterData, user: Utilizatori = Depends(require_user), db: Session = Depends(get_db)):
-    chapter = StudioChapters(db).save(user.id, book_id, payload.numar, payload.titlu, payload.continut)
+    chapter = StudioChapters(db).save(user.id, book_id, payload.numar, payload.titlu, payload.continut, content_format=payload.format_continut)
     if not chapter:
         raise HTTPException(404, 'Schița nu există sau nu poate fi modificată.')
     return serialize(chapter)
@@ -49,7 +52,7 @@ def create_chapter(book_id: int, payload: ChapterData, user: Utilizatori = Depen
 
 @router.post('/{book_id}/capitole/{chapter_id}')
 def update_chapter(book_id: int, chapter_id: int, payload: ChapterData, user: Utilizatori = Depends(require_user), db: Session = Depends(get_db)):
-    chapter = StudioChapters(db).save(user.id, book_id, payload.numar, payload.titlu, payload.continut, chapter_id)
+    chapter = StudioChapters(db).save(user.id, book_id, payload.numar, payload.titlu, payload.continut, chapter_id, payload.format_continut)
     if not chapter:
         raise HTTPException(404, 'Capitolul nu există sau nu poate fi modificat.')
     return serialize(chapter)

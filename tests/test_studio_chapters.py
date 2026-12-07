@@ -15,6 +15,11 @@ class StudioChapterTests(unittest.TestCase):
             ChapterData(numar=1, titlu='Titlu', id_autor=9)
         with self.assertRaises(ValidationError):
             ChapterData(numar=0, titlu='Titlu')
+        with self.assertRaises(ValidationError):
+            ChapterData(numar=1, titlu='Titlu', format_continut='html')
+
+    def test_existing_client_can_omit_format(self):
+        self.assertIsNone(ChapterData(numar=1, titlu='Titlu').format_continut)
 
     def test_foreign_or_published_book_cannot_be_edited(self):
         db = MagicMock()

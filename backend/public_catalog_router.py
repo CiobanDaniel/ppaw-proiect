@@ -42,6 +42,7 @@ class CapitolCitireSchema(BaseModel):
     titlu: str
     numar_capitol: int
     continut: str
+    format_continut: str
 
 
 def serialize_carte(carte, include_capitole: bool = False) -> CarteCatalogSchema:
@@ -115,4 +116,5 @@ def citeste_capitol_gratuit(
         titlu=capitol.titlu,
         numar_capitol=capitol.numar_capitol,
         continut=capitol.continut,
+        format_continut=capitol.format_continut,
     )
