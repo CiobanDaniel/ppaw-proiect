@@ -24,6 +24,8 @@ try:  # Compatibil cu `uvicorn backend.main:app` și `uvicorn main:app` din back
     from .chapter_epubs import router as chapter_epubs_router
     from .chapter_access_router import router as chapter_access_router
     from .library_router import router as library_router
+    from .point_purchases_router import router as point_purchases_router
+    from .subscriptions_router import router as subscriptions_router
     from .book_revisions_router import router as book_revisions_router
     from .revision_images import router as revision_images_router
     from .revision_ebooks import router as revision_ebooks_router
@@ -48,6 +50,8 @@ except ImportError:
     from chapter_epubs import router as chapter_epubs_router
     from chapter_access_router import router as chapter_access_router
     from library_router import router as library_router
+    from point_purchases_router import router as point_purchases_router
+    from subscriptions_router import router as subscriptions_router
     from book_revisions_router import router as book_revisions_router
     from revision_images import router as revision_images_router
     from revision_ebooks import router as revision_ebooks_router
@@ -68,6 +72,8 @@ app.include_router(chapter_videos_router)
 app.include_router(chapter_epubs_router)
 app.include_router(chapter_access_router)
 app.include_router(library_router)
+app.include_router(point_purchases_router)
+app.include_router(subscriptions_router)
 app.include_router(book_revisions_router)
 app.include_router(revision_images_router)
 app.include_router(revision_ebooks_router)
