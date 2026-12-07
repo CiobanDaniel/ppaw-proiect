@@ -1,5 +1,6 @@
 """Reguli de domeniu pentru gestionarea categoriilor."""
 
+import logging
 from typing import Optional
 
 from sqlalchemy.exc import IntegrityError
@@ -12,6 +13,9 @@ except ImportError:
 
 class CategoryValidationError(ValueError):
     """Datele categoriei nu respectă regula de domeniu."""
+
+
+logger = logging.getLogger('uvicorn.error.ppaw.categories')
 
 
 class CategoryService:
@@ -51,17 +55,27 @@ class CategoryService:
 
     def create(self, name: str, description: Optional[str] = None):
         try:
-            return self._repository.add_categorie(self._normalized_name(name), description)
+            category = self._repository.add_categorie(self._normalized_name(name), description)
         except IntegrityError:
             self._repository.db.rollback()
+            logger.warning('Crearea categoriei a eșuat: conflict de integritate')
             raise
+        logger.info('Categorie creată id=%s', self._snapshot(category)['id'])
+        return category
 
     def update(self, category_id: int, name: str, description: Optional[str] = None):
         try:
-            return self._repository.update_categorie(category_id, self._normalized_name(name), description)
+            category = self._repository.update_categorie(category_id, self._normalized_name(name), description)
         except IntegrityError:
             self._repository.db.rollback()
+            logger.warning('Actualizarea categoriei id=%s a eșuat: conflict de integritate', category_id)
             raise
+        if category:
+            logger.info('Categorie actualizată id=%s', category_id)
+        return category
 
     def delete(self, category_id: int):
-        return self._repository.hard_delete(category_id)
+        category = self._repository.hard_delete(category_id)
+        if category:
+            logger.info('Categorie ștearsă id=%s', category_id)
+        return category
