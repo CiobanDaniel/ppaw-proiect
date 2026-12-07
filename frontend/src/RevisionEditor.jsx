@@ -1,0 +1,90 @@
+import { useEffect, useState } from 'react'
+import ChapterContent from './ChapterContent'
+
+async function request(bookId, path, body = {}) {
+  const response = await fetch(`/api/studio/carti/${bookId}/revizie${path}`, {
+    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  })
+  const data = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : 'Operația nu a putut fi finalizată.')
+  return data
+}
+
+export default function RevisionEditor({ book, onClose, onPublished }) {
+  const [revision, setRevision] = useState(null)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [dirty, setDirty] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    request(book.id, '').then((data) => { if (active) setRevision(data) })
+      .catch((err) => { if (active) setError(err.message) })
+    return () => { active = false }
+  }, [book.id])
+
+  function changeField(name, value) {
+    setRevision((previous) => ({ ...previous, [name]: value }))
+    setDirty(true)
+  }
+
+  function changeChapter(id, name, value) {
+    setRevision((previous) => ({ ...previous, capitole: previous.capitole.map((chapter) => chapter.id === id ? { ...chapter, [name]: value } : chapter) }))
+    setDirty(true)
+  }
+
+  async function save(event) {
+    event.preventDefault()
+    setBusy(true); setError(''); setMessage('')
+    try {
+      const payload = { versiune: revision.versiune, titlu: revision.titlu, descriere: revision.descriere,
+        capitole: revision.capitole.map(({ id, titlu, continut, format_continut }) => ({ id, titlu, continut, format_continut })) }
+      const saved = await request(book.id, '/salvare', payload)
+      setRevision(saved); setDirty(false); setMessage('Revizia a fost salvată. Cititorii văd în continuare versiunea publicată.')
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+
+  async function publish() {
+    if (dirty || !window.confirm('Publici revizia salvată? Cititorii vor vedea noua versiune.')) return
+    setBusy(true); setError('')
+    try {
+      const published = await request(book.id, '/publicare', { versiune: revision.versiune })
+      onPublished(published); onClose()
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+
+  async function reset() {
+    if (!window.confirm('Înlocuiești revizia cu versiunea publicată acum? Toate modificările din revizie vor fi pierdute.')) return
+    setBusy(true); setError(''); setMessage('')
+    try {
+      const current = await request(book.id, '/resetare', { versiune: revision.versiune })
+      setRevision(current); setDirty(false); setMessage('Revizia a fost resetată la versiunea publicată.')
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+
+  return <section className="draft-editor" aria-label="Revizie carte publicată">
+    <h3>Revizie privată</h3>
+    <p>Versiunea actuală rămâne vizibilă cititorilor până când publici revizia. În această etapă poți edita textul și titlurile capitolelor existente.</p>
+    {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
+    {!revision ? (!error && <p>Se încarcă revizia…</p>) : <>
+      <form className="account-form" onSubmit={save}>
+        <label>Titlul cărții<input value={revision.titlu} onChange={(event) => changeField('titlu', event.target.value)} maxLength="150" required /></label>
+        <label>Descriere<textarea value={revision.descriere} onChange={(event) => changeField('descriere', event.target.value)} maxLength="5000" rows="3" /></label>
+        {revision.capitole.map((chapter) => <fieldset key={chapter.id}>
+          <legend>Capitolul {chapter.numar}</legend>
+          <label>Titlu<input value={chapter.titlu} onChange={(event) => changeChapter(chapter.id, 'titlu', event.target.value)} maxLength="150" required /></label>
+          <label>Format<select value={chapter.format_continut} onChange={(event) => changeChapter(chapter.id, 'format_continut', event.target.value)}><option value="text">Text simplu</option><option value="markdown">Text formatat</option></select></label>
+          <label>Text<textarea value={chapter.continut} onChange={(event) => changeChapter(chapter.id, 'continut', event.target.value)} maxLength="200000" rows="8" /></label>
+          {chapter.imagini.length > 0 && <p>Referințe disponibile: {chapter.imagini.map((image) => `[imagine:${image.id}]`).join(' ')}</p>}
+          <details><summary>Previzualizare</summary><ChapterContent content={chapter.continut} format={chapter.format_continut} images={chapter.imagini} /></details>
+        </fieldset>)}
+        <button className="primary-button" disabled={busy}>Salvează revizia</button>
+      </form>
+      {dirty && <p>Salvează modificările înainte de publicare.</p>}
+      <button type="button" className="primary-button" disabled={busy || dirty} onClick={publish}>Publică revizia salvată</button>
+      <button type="button" disabled={busy} onClick={reset}>Resetează la versiunea publicată</button>
+    </>}
+    <button type="button" disabled={busy} onClick={() => { if (!dirty || window.confirm('Închizi fără a salva ultimele modificări?')) onClose() }}>Închide</button>
+  </section>
+}

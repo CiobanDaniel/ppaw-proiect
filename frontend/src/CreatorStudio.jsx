@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import DraftEditor from './DraftEditor'
+import RevisionEditor from './RevisionEditor'
 
 async function requestStudio(options = {}) {
   const response = await fetch('/api/studio/carti', {
@@ -52,10 +53,11 @@ export default function CreatorStudio() {
       <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Se salvează…' : 'Creează schița'}</button>
     </form>
     <h3>Lucrările mele</h3>
-    {loading ? <p>Se încarcă…</p> : books.length ? <ul>{books.map((book) => <li key={book.id}><strong>{book.titlu}</strong> — {book.stare === 'ciorna' ? 'Schiță' : 'Publicată'} {book.stare === 'ciorna' && <button type="button" onClick={() => setSelected(book)}>Editează</button>}</li>)}</ul> : <p>Nu ai încă lucrări.</p>}
-    {selected && <DraftEditor key={selected.id} book={selected} onClose={() => setSelected(null)} onSaved={(updated) => {
+    {loading ? <p>Se încarcă…</p> : books.length ? <ul>{books.map((book) => <li key={book.id}><strong>{book.titlu}</strong> — {book.stare === 'ciorna' ? 'Schiță' : 'Publicată'} <button type="button" onClick={() => setSelected(book)}>{book.stare === 'ciorna' ? 'Editează' : 'Creează sau continuă revizia'}</button></li>)}</ul> : <p>Nu ai încă lucrări.</p>}
+    {selected?.stare === 'ciorna' && <DraftEditor key={selected.id} book={selected} onClose={() => setSelected(null)} onSaved={(updated) => {
       setSelected(updated)
       setBooks((previous) => previous.map((item) => item.id === updated.id ? updated : item))
     }} />}
+    {selected?.stare === 'publicat' && <RevisionEditor key={selected.id} book={selected} onClose={() => setSelected(null)} onPublished={(updated) => setBooks((previous) => previous.map((item) => item.id === updated.id ? updated : item))} />}
   </section>
 }
