@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import ChapterContent from '../ChapterContent'
 import EpubReader from '../EpubReader'
+import ChapterComments from '../ChapterComments'
 import { messageFrom, requestJson } from '../api'
 
 export default function PublicCatalog({ language, t }) {
@@ -111,6 +112,7 @@ export default function PublicCatalog({ language, t }) {
           {capitolCitit.are_ebook && <p><a href={`/api/ebookuri/capitol/${capitolCitit.id}?vizualizare=true`} target="_blank" rel="noopener noreferrer">{t('viewPdf')}</a> · <a href={`/api/ebookuri/capitol/${capitolCitit.id}`}>{t('downloadPdf')}</a></p>}
           {capitolCitit.are_video && <video controls preload="metadata" style={{ maxWidth: '100%' }} src={`/api/video/capitol/${capitolCitit.id}`} />}
           {capitolCitit.are_epub && <><p><a href={`/api/epub/capitol/${capitolCitit.id}`}>{t('downloadEpub')}</a></p><EpubReader chapterId={capitolCitit.id} t={t} /></>}
+          <ChapterComments chapterId={capitolCitit.id} t={t} />
         </article>
       </main>
     )
