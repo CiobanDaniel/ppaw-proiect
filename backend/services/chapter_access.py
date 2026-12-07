@@ -5,9 +5,11 @@ from fastapi import HTTPException
 try:
     from ..access_sessions import ACCESS_COOKIE_NAME, AccessSessionService
     from ..models import Capitole, Carti, DeblocariCapitole, TranzactiiPuncte, Utilizatori
+    from .point_revenue import add_unlock_revenue, unlock_amounts
 except ImportError:
     from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService
     from models import Capitole, Carti, DeblocariCapitole, TranzactiiPuncte, Utilizatori
+    from services.point_revenue import add_unlock_revenue, unlock_amounts
 
 
 def can_access(db, request, chapter, book):
@@ -48,13 +50,19 @@ def unlock_chapter(db, user_id, chapter_id, expected_cost):
     if existing:
         return {'deblocat': True, 'deja_disponibil': True, 'puncte': user.puncte or 0}
     cost = chapter.cost_puncte or 0
+    if book.id_autor is None:
+        raise HTTPException(409, 'Capitolul nu are un autor asociat pentru această achiziție.')
     if cost <= 0 or cost != expected_cost:
         raise HTTPException(409, 'Prețul capitolului s-a schimbat sau este invalid. Reîncarcă pagina.')
     if (user.puncte or 0) < cost:
         raise HTTPException(409, 'Nu ai suficiente puncte pentru acest capitol.')
+    unlock_amounts(cost)
     user.puncte -= cost
     db.add(DeblocariCapitole(id_utilizator=user.id, id_capitol=chapter.id))
-    db.add(TranzactiiPuncte(id_utilizator=user.id, valoare=-cost, tip_tranzactie='retragere',
-        motiv='Deblocare capitol', tip_referinta='capitol', id_referinta=chapter.id))
+    debit = TranzactiiPuncte(id_utilizator=user.id, valoare=-cost, tip_tranzactie='retragere',
+        motiv='Deblocare capitol', tip_referinta='capitol', id_referinta=chapter.id)
+    db.add(debit)
+    db.flush()
+    add_unlock_revenue(db, book.id_autor, debit, cost)
     db.commit()
     return {'deblocat': True, 'deja_disponibil': False, 'puncte': user.puncte}

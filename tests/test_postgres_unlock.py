@@ -1,6 +1,8 @@
 import os
 import unittest
 import uuid
+from decimal import Decimal
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -13,8 +15,9 @@ from backend.chapter_epubs import download_epub
 from backend.chapter_images import get_image
 from backend.chapter_videos import stream_video
 from backend.crud import DATABASE_URL
-from backend.models import DeblocariCapitole, EbookCapitol, EpubCapitol, ImaginiCapitol, TranzactiiPuncte, Utilizatori, VideoCapitol
+from backend.models import DeblocariCapitole, EbookCapitol, EpubCapitol, ImaginiCapitol, TranzactiiPuncte, Utilizatori, VenituriAutori, VideoCapitol
 from backend.services.chapter_access import can_access, unlock_chapter
+from backend.services.point_revenue import refund_chapter
 from backend.services.creator_studio import CreatorStudio
 from backend.services.studio_chapters import StudioChapters
 from tests.test_chapter_epubs import make_epub
@@ -69,3 +72,18 @@ class UnlockWorkflowTests(unittest.TestCase):
             self.assertEqual(get_image(picture.id, request, self.db).body, image)
             self.assertEqual(self.db.query(DeblocariCapitole).filter_by(id_utilizator=reader.id, id_capitol=chapter.id).count(), 1)
             self.assertEqual(self.db.query(TranzactiiPuncte).filter_by(id_utilizator=reader.id, id_referinta=chapter.id, tip_referinta='capitol').count(), 1)
+            revenue = self.db.query(VenituriAutori).filter_by(id_autor=author.id).one()
+            self.assertEqual(revenue.suma_castigata, Decimal('1.60'))
+            self.assertEqual(revenue.comision_platforma, Decimal('0.40'))
+            self.assertEqual(refund_chapter(self.db, reader.id, chapter.id)['puncte'], 30)
+            self.assertFalse(can_access(self.db, request, chapter, book))
+            self.assertTrue(revenue.este_anulat)
+            with self.assertRaises(HTTPException):
+                refund_chapter(self.db, reader.id, chapter.id)
+            unlock_chapter(self.db, reader.id, chapter.id, 20)
+            latest = self.db.query(VenituriAutori).filter_by(id_autor=author.id, este_anulat=False).one()
+            latest.devine_disponibil_la = datetime.now(UTC) - timedelta(seconds=1)
+            self.db.commit()
+            with self.assertRaises(HTTPException):
+                refund_chapter(self.db, reader.id, chapter.id)
+            self.assertEqual(reader.puncte, 10)
