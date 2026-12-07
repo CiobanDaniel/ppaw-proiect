@@ -62,7 +62,7 @@ class CreatorStudioTests(unittest.TestCase):
     def test_publish_sets_book_chapters_and_creator_atomically(self):
         db = MagicMock()
         book_query, profile_query, chapter_query, image_query, ebook_query = MagicMock(), MagicMock(), MagicMock(), MagicMock(), MagicMock()
-        db.query.side_effect = [book_query, profile_query, chapter_query, image_query, ebook_query]
+        db.query.side_effect = [book_query, profile_query, chapter_query, image_query, ebook_query, MagicMock()]
         book = SimpleNamespace(titlu='Carte', stare='ciorna')
         profile = SimpleNamespace(stare_creator='nevalidat', data_activarii=None, ultima_publicare_la=None)
         chapter = SimpleNamespace(id=3, titlu='Capitol', continut='Text', stare='ciorna')
@@ -85,7 +85,7 @@ class CreatorStudioTests(unittest.TestCase):
     def test_book_with_pdf_only_can_be_published(self):
         db = MagicMock()
         book_query, profile_query, chapter_query, image_query, ebook_query = [MagicMock() for _ in range(5)]
-        db.query.side_effect = [book_query, profile_query, chapter_query, image_query, ebook_query]
+        db.query.side_effect = [book_query, profile_query, chapter_query, image_query, ebook_query, MagicMock()]
         book = SimpleNamespace(titlu='Carte', stare='ciorna')
         profile = SimpleNamespace(stare_creator='nevalidat', data_activarii=None, ultima_publicare_la=None)
         chapter = SimpleNamespace(id=3, titlu='Ebook', continut='', stare='ciorna')
