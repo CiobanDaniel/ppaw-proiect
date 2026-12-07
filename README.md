@@ -113,7 +113,7 @@ Ambele comenzi sunt suportate.
 - `POST`, `PUT` și `DELETE /api/categorii` cer o sesiune de administrator.
 - `/api/cont/inregistrare`, `/api/cont/login`, `/api/cont/logout` și `/api/cont/me` gestionează contul și sesiunea comună.
 - `/api/cont/finante` și operațiile sale folosesc exclusiv utilizatorul din sesiunea curentă; retragerea este disponibilă creatorilor verificați.
-- Endpointurile `/api/studio/carti` listează lucrările proprii și permit crearea și editarea cărților și capitolelor aflate în starea de schiță. Publicarea din studio va fi adăugată ulterior.
+- Endpointurile `/api/studio/carti` listează lucrările proprii și permit crearea și editarea schițelor. Publicarea cere cel puțin un capitol cu text și publică toate capitolele active ale cărții într-o singură tranzacție. Capitolele noi create în studio sunt gratuite; cele existente își păstrează setările de acces. Editarea din studio după publicare nu este încă disponibilă.
 
 După modificări în frontend rulează `npm run build` în directorul `frontend`, apoi repornește aplicația. Verificarea creatorilor este demonstrativă; nu există încă integrare cu o bancă sau cu un serviciu de verificare a identității.
 
