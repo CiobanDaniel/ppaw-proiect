@@ -113,17 +113,23 @@ Ambele comenzi sunt suportate.
 
 - `/api/v1/carti` și `/api/v1/carti/{id}` sunt publice și oferă catalogul publicat.
 - `/api/v1/capitole/{id}/citire` permite capitolele publicate gratuite sau deblocate și creează/actualizează sesiunea de acces.
-- `/api/v1/capitole/{id}/deblocare` permite utilizatorului autentificat să deblocheze un capitol publicat cu punctele existente. Prețul afișat este verificat la confirmare; soldul, deblocarea și tranzacția de puncte se salvează atomic. O nouă cerere pentru același capitol nu taxează din nou. Deblocarea nu convertește punctele în bani și nu generează încă venit pentru autor; achiziția de puncte și beneficiile abonamentelor nu sunt implementate în această interfață.
+- `/api/v1/capitole/{id}/deblocare` permite utilizatorului autentificat să deblocheze un capitol publicat cu punctele existente. Prețul afișat este verificat la confirmare; soldul, deblocarea, tranzacția de puncte și venitul simulat al autorului se salvează atomic. O nouă cerere pentru același capitol nu taxează din nou. Deblocările noi pot fi rambursate în puncte în primele 30 de zile; accesul este retras și venitul asociat este anulat. Deblocările anterioare acestei funcții nu au venit asociat și nu pot fi rambursate automat.
 - `/api/cont/biblioteca` permite utilizatorului să adauge, să listeze și să elimine cărți publicate din biblioteca proprie.
 - `GET /api/categorii` este disponibil pentru citire.
 - `POST`, `PUT` și `DELETE /api/categorii` cer o sesiune de administrator.
 - `/api/cont/inregistrare`, `/api/cont/login`, `/api/cont/logout` și `/api/cont/me` gestionează contul și sesiunea comună.
 - `/api/cont/finante` și operațiile sale folosesc exclusiv utilizatorul din sesiunea curentă; retragerea este disponibilă creatorilor verificați.
 - Endpointurile `/api/studio/carti` listează lucrările proprii și permit crearea și editarea schițelor. Fiecare capitol publicat trebuie să conțină text, imagini, PDF, EPUB sau video. Capitolele noi create în studio sunt gratuite; cele existente își păstrează setările de acces.
-- Un capitol poate avea câte un PDF și un EPUB de maximum 20 MiB fiecare și un MP4 de maximum 50 MiB. PDF-ul poate fi deschis în browser sau descărcat; EPUB-ul este descărcabil, fără cititor integrat. Video-ul se poate reda și derula în browser. Publicul primește fișierele doar pentru capitolele gratuite sau deblocate; autorul are acces și la propriile schițe. PDF-ul poate fi modificat prin revizii private; editarea EPUB și video în revizii nu este încă disponibilă.
+- Un capitol poate avea câte un PDF și un EPUB de maximum 20 MiB fiecare și un MP4 de maximum 50 MiB. PDF-ul poate fi deschis în browser sau descărcat; EPUB-ul poate fi descărcat sau citit în browser ca text simplu, fără imagini și formatare. Video-ul se poate reda și derula în browser. Publicul primește fișierele doar pentru capitolele gratuite sau deblocate; autorul are acces și la propriile schițe. Toate aceste fișiere pot fi modificate prin revizii private.
 - Cărțile publicate pot avea o revizie privată în `revizii_carti`. Autorul poate edita textul și imaginile capitolelor existente și poate adăuga capitole noi. Imaginile noi sunt private până la publicarea reviziei; eliminarea imaginilor publicate devine definitivă la publicare. Dacă versiunea publică sau revizia se schimbă în altă sesiune, publicarea este blocată; resetarea la versiunea publicată înlocuiește revizia după confirmare. Ștergerea capitolelor publicate din revizie nu este încă disponibilă.
 
 După modificări în frontend rulează `npm run build` în directorul `frontend`, apoi repornește aplicația. Verificarea creatorilor este demonstrativă; nu există încă integrare cu o bancă sau cu un serviciu de verificare a identității.
+
+## Economie simulată
+
+Nu se procesează bani reali. Pachetele demonstrative sunt 100 puncte pentru 10 RON și 500 pentru 50 RON. O deblocare este evaluată la 0,10 RON simulați per punct: 80% reprezintă venitul simulat al autorului și 20% comisionul platformei. Această regulă se aplică inclusiv punctelor introduse manual sau promoțional, finanțate implicit de platforma demonstrativă. Venitul rămâne indisponibil 30 de zile; rambursarea unei deblocări în această perioadă returnează punctele și anulează venitul. Valorile nu reprezintă bani reali.
+
+Abonamentele configurate de administrator se activează simulat pe 30 de zile, fără reînnoire automată, și acordă 10 puncte pentru fiecare RON simulat, rotunjit în jos la punct întreg. Aceste puncte se folosesc pentru deblocări; abonamentul nu acordă acces nelimitat la toate capitolele. Se permite un singur abonament activ. Rambursarea administrativă a unei plăți pentru puncte sau abonament este respinsă dacă soldul nu mai acoperă punctele acordate. Comenzile folosesc identificatori pentru a evita dublarea la reîncercarea aceleiași cereri; interfața păstrează identificatorul cât timp pagina rămâne deschisă.
 
 ## Laboratorul 11: cache și loguri
 
@@ -173,6 +179,8 @@ Migrarea `f48c2a8b7e91` adaugă stocarea privată pentru imaginile noi din reviz
 Migrarea `e71c0a42d9f3` adaugă tabelul `ebookuri_capitole`, care păstrează PDF-ul în PostgreSQL și, prin urmare, în backupul bazei de date. Încărcarea verifică dimensiunea și marcajele de început și sfârșit ale PDF-ului, dar nu validează complet structura și nu scanează fișierul pentru conținut malițios; este o implementare demonstrativă.
 
 Migrarea `a6b2e9c14d03` adaugă `ebookuri_revizii` pentru PDF-urile private ale reviziilor. Cititorii continuă să primească fișierul publicat până la publicarea reviziei; atunci înlocuirea sau eliminarea este aplicată în aceeași tranzacție ca restul modificărilor. Resetarea reviziei elimină fișierele private ale acesteia.
+
+Migrarea `d4a91f0b7e26` stochează temporar EPUB și video în revizii; publicarea sau resetarea aplică, respectiv elimină, fișierele private. Migrările `e5b02a7c913f`, `f6c13b8d024a` și `a7d24c9e135b` adaugă identificatorii comenzilor simulate, legătura dintre deblocări și veniturile autorilor, precum și evidența rambursărilor.
 
 Migrările `b2f7c18e460d` și `c3f8d29a501e` adaugă `video_capitole` și `epub_capitole`; fișierele intră în backupul PostgreSQL. Pentru video se verifică doar semnătura containerului MP4, nu și codecurile; pentru EPUB se verifică elemente de bază ale arhivei, nu validitatea completă a cărții. Fișierele nu sunt scanate sau transcodate. Limitele și stocarea în baza de date sunt destinate demonstrației locale, nu unui serviciu video de producție.
 
