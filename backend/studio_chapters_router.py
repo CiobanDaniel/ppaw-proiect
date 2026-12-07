@@ -9,12 +9,12 @@ from sqlalchemy.orm import Session
 try:
     from .account_router import require_user, same_origin
     from .api_dependencies import get_db
-    from .models import Utilizatori
+    from .models import ImaginiCapitol, Utilizatori
     from .services.studio_chapters import StudioChapters
 except ImportError:
     from account_router import require_user, same_origin
     from api_dependencies import get_db
-    from models import Utilizatori
+    from models import ImaginiCapitol, Utilizatori
     from services.studio_chapters import StudioChapters
 
 
@@ -39,7 +39,12 @@ def list_chapters(book_id: int, user: Utilizatori = Depends(require_user), db: S
     chapters = StudioChapters(db).list_chapters(user.id, book_id)
     if chapters is None:
         raise HTTPException(404, 'Schița nu există sau nu poate fi modificată.')
-    return [serialize(chapter) for chapter in chapters]
+    ids = [chapter.id for chapter in chapters]
+    images = db.query(ImaginiCapitol).filter(ImaginiCapitol.id_capitol.in_(ids)).order_by(ImaginiCapitol.pozitie).all() if ids else []
+    return [{**serialize(chapter), 'imagini': [
+        {'id': image.id, 'pozitie': image.pozitie, 'text_alternativ': image.text_alternativ}
+        for image in images if image.id_capitol == chapter.id
+    ]} for chapter in chapters]
 
 
 @router.post('/{book_id}/capitole', status_code=201)
