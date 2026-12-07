@@ -9,13 +9,15 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from backend.chapter_ebooks import download_pdf
+from backend.chapter_epubs import download_epub
 from backend.chapter_images import get_image
 from backend.chapter_videos import stream_video
 from backend.crud import DATABASE_URL
-from backend.models import DeblocariCapitole, EbookCapitol, ImaginiCapitol, TranzactiiPuncte, Utilizatori, VideoCapitol
+from backend.models import DeblocariCapitole, EbookCapitol, EpubCapitol, ImaginiCapitol, TranzactiiPuncte, Utilizatori, VideoCapitol
 from backend.services.chapter_access import can_access, unlock_chapter
 from backend.services.creator_studio import CreatorStudio
 from backend.services.studio_chapters import StudioChapters
+from tests.test_chapter_epubs import make_epub
 
 
 @unittest.skipUnless(os.getenv('PPAW_TEST_POSTGRES') == '1', 'Test PostgreSQL opțional')
@@ -38,10 +40,11 @@ class UnlockWorkflowTests(unittest.TestCase):
         studio = CreatorStudio(self.db)
         book = studio.create_draft(author.id, 'Carte ' + marker, '')
         chapter = StudioChapters(self.db).save(author.id, book.id, 1, 'Capitol', 'Text')
-        pdf, video, image = b'%PDF-1.7\n%%EOF', b'\x00\x00\x00\x18ftypisomVIDEO', b'\x89PNG\r\n\x1a\nimg'
+        pdf, video, image, epub = b'%PDF-1.7\n%%EOF', b'\x00\x00\x00\x18ftypisomVIDEO', b'\x89PNG\r\n\x1a\nimg', make_epub()
         picture = ImaginiCapitol(id_capitol=chapter.id, pozitie=1, tip_mime='image/png', date=image, text_alternativ='')
         self.db.add_all([EbookCapitol(id_capitol=chapter.id, dimensiune=len(pdf), date=pdf),
-                         VideoCapitol(id_capitol=chapter.id, dimensiune=len(video), date=video), picture])
+                         VideoCapitol(id_capitol=chapter.id, dimensiune=len(video), date=video),
+                         EpubCapitol(id_capitol=chapter.id, dimensiune=len(epub), date=epub), picture])
         self.db.flush(); studio.publish_draft(author.id, book.id)
         chapter.este_gratuit = False; chapter.cost_puncte = 20; self.db.commit()
         request = SimpleNamespace(cookies={'ppaw_access': 'token'}, headers={})
@@ -51,6 +54,8 @@ class UnlockWorkflowTests(unittest.TestCase):
             with self.assertRaises(HTTPException):
                 download_pdf(chapter.id, request, self.db)
             with self.assertRaises(HTTPException):
+                download_epub(chapter.id, request, self.db)
+            with self.assertRaises(HTTPException):
                 unlock_chapter(self.db, reader.id, chapter.id, 19)
             self.assertEqual(reader.puncte, 30)
             result = unlock_chapter(self.db, reader.id, chapter.id, 20)
@@ -59,6 +64,7 @@ class UnlockWorkflowTests(unittest.TestCase):
             self.assertEqual(reader.puncte, 10)
             self.assertTrue(can_access(self.db, request, chapter, book))
             self.assertEqual(download_pdf(chapter.id, request, self.db).body, pdf)
+            self.assertEqual(download_epub(chapter.id, request, self.db).body, epub)
             self.assertEqual(stream_video(chapter.id, request, self.db).body, video)
             self.assertEqual(get_image(picture.id, request, self.db).body, image)
             self.assertEqual(self.db.query(DeblocariCapitole).filter_by(id_utilizator=reader.id, id_capitol=chapter.id).count(), 1)

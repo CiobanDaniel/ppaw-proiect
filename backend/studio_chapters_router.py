@@ -9,12 +9,12 @@ from sqlalchemy.orm import Session
 try:
     from .account_router import require_user, same_origin
     from .api_dependencies import get_db
-    from .models import EbookCapitol, ImaginiCapitol, Utilizatori, VideoCapitol
+    from .models import EbookCapitol, EpubCapitol, ImaginiCapitol, Utilizatori, VideoCapitol
     from .services.studio_chapters import StudioChapters
 except ImportError:
     from account_router import require_user, same_origin
     from api_dependencies import get_db
-    from models import EbookCapitol, ImaginiCapitol, Utilizatori, VideoCapitol
+    from models import EbookCapitol, EpubCapitol, ImaginiCapitol, Utilizatori, VideoCapitol
     from services.studio_chapters import StudioChapters
 
 
@@ -45,11 +45,14 @@ def list_chapters(book_id: int, user: Utilizatori = Depends(require_user), db: S
     ebook_sizes = {ebook.id_capitol: ebook.dimensiune for ebook in ebooks}
     videos = db.query(VideoCapitol.id_capitol, VideoCapitol.dimensiune).filter(VideoCapitol.id_capitol.in_(ids)).all() if ids else []
     video_sizes = {video.id_capitol: video.dimensiune for video in videos}
+    epubs = db.query(EpubCapitol.id_capitol, EpubCapitol.dimensiune).filter(EpubCapitol.id_capitol.in_(ids)).all() if ids else []
+    epub_sizes = {epub.id_capitol: epub.dimensiune for epub in epubs}
     return [{**serialize(chapter), 'imagini': [
         {'id': image.id, 'pozitie': image.pozitie, 'text_alternativ': image.text_alternativ}
         for image in images if image.id_capitol == chapter.id
     ], 'ebook': {'dimensiune': ebook_sizes[chapter.id]} if chapter.id in ebook_sizes else None,
-        'video': {'dimensiune': video_sizes[chapter.id]} if chapter.id in video_sizes else None} for chapter in chapters]
+        'video': {'dimensiune': video_sizes[chapter.id]} if chapter.id in video_sizes else None,
+        'epub': {'dimensiune': epub_sizes[chapter.id]} if chapter.id in epub_sizes else None} for chapter in chapters]
 
 
 @router.post('/{book_id}/capitole', status_code=201)

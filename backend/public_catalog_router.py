@@ -10,14 +10,14 @@ try:
     from .access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, set_access_cookie
     from .api_dependencies import get_db
     from .catalog_service import CatalogPublicService
-    from .models import EbookCapitol, ImaginiCapitol, VideoCapitol
+    from .models import EbookCapitol, EpubCapitol, ImaginiCapitol, VideoCapitol
     from .service_dependencies import get_cache
     from .services.chapter_access import can_access
 except ImportError:
     from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, set_access_cookie
     from api_dependencies import get_db
     from catalog_service import CatalogPublicService
-    from models import EbookCapitol, ImaginiCapitol, VideoCapitol
+    from models import EbookCapitol, EpubCapitol, ImaginiCapitol, VideoCapitol
     from service_dependencies import get_cache
     from services.chapter_access import can_access
 
@@ -58,6 +58,7 @@ class CapitolCitireSchema(BaseModel):
     imagini: list[ImagineCapitolSchema]
     are_ebook: bool
     are_video: bool
+    are_epub: bool
 
 
 def serialize_carte(carte, include_capitole: bool = False) -> CarteCatalogSchema:
@@ -138,4 +139,5 @@ def citeste_capitol_gratuit(
                                       text_alternativ=image.text_alternativ) for image in images],
         are_ebook=db.query(EbookCapitol.id_capitol).filter(EbookCapitol.id_capitol == capitol.id).first() is not None,
         are_video=db.query(VideoCapitol.id_capitol).filter(VideoCapitol.id_capitol == capitol.id).first() is not None,
+        are_epub=db.query(EpubCapitol.id_capitol).filter(EpubCapitol.id_capitol == capitol.id).first() is not None,
     )
