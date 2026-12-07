@@ -75,6 +75,10 @@ export default function DraftEditor({ book, onClose, onSaved }) {
       const updated = { ...chapter, imagini: [...(chapter.imagini || []), image] }
       setChapter(updated)
       setChapters((previous) => previous.map((item) => item.id === updated.id ? updated : item))
+    }} onChanged={(images) => {
+      const updated = { ...chapter, imagini: images }
+      setChapter(updated)
+      setChapters((previous) => previous.map((item) => item.id === updated.id ? updated : item))
     }} />}
     <h3>Capitole</h3>
     {chapters.length ? <ul>{chapters.map((item) => <li key={item.id}>{item.numar}. {item.titlu} — {item.stare === 'ciorna' ? <button type="button" onClick={() => setChapter(item)}>Editează</button> : 'Publicat'}</li>)}</ul> : <p>Nu există capitole.</p>}

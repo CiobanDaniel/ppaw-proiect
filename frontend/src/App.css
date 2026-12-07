@@ -31,3 +31,4 @@ nav span, .section-heading > span, small { color: #b7cbc4; font-size: .88rem; }
 .formatted-list-item { padding-left: 1rem; }
 .formatted-space { height: .8rem; }
 .chapter-image { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.image-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
