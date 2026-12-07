@@ -1,6 +1,8 @@
 """Autentificare comună pentru cititori, creatori și administratori."""
 
 import re
+from decimal import Decimal
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
@@ -14,15 +16,25 @@ try:
     from .authentication import authenticate_user, hash_password
     from .authorization import get_active_admin
     from .models import Utilizatori
+    from .services.author_finance import AuthorFinanceService
 except ImportError:
     from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, clear_access_cookie, set_access_cookie
     from api_dependencies import get_db
     from authentication import authenticate_user, hash_password
     from authorization import get_active_admin
     from models import Utilizatori
+    from services.author_finance import AuthorFinanceService
 
 
-router = APIRouter(prefix='/api/cont', tags=['Cont'])
+def same_origin(request: Request) -> None:
+    origin = request.headers.get('origin')
+    if origin and urlsplit(origin).netloc.lower() != request.headers.get('host', '').lower():
+        raise HTTPException(403, 'Origine nepermisă.')
+    if request.method == 'POST' and not request.headers.get('content-type', '').lower().startswith('application/json'):
+        raise HTTPException(415, 'Este necesar conținut JSON.')
+
+
+router = APIRouter(prefix='/api/cont', tags=['Cont'], dependencies=[Depends(same_origin)])
 
 
 class LoginData(BaseModel):
@@ -34,6 +46,10 @@ class RegisterData(BaseModel):
     nume_utilizator: str = Field(min_length=1, max_length=50)
     email: str = Field(min_length=3, max_length=100)
     parola: str = Field(min_length=10, max_length=256)
+
+
+class WithdrawalData(BaseModel):
+    suma: Decimal = Field(gt=0, max_digits=10, decimal_places=2, allow_inf_nan=False)
 
 
 def user_data(db: Session, user: Utilizatori) -> dict:
@@ -91,3 +107,43 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
     AccessSessionService(db).revoke_session(request.cookies.get(ACCESS_COOKIE_NAME))
     clear_access_cookie(response)
     return {'mesaj': 'Sesiunea a fost închisă.'}
+
+
+def require_user(request: Request, db: Session = Depends(get_db)) -> Utilizatori:
+    session = AccessSessionService(db).get_active_session(request.cookies.get(ACCESS_COOKIE_NAME))
+    user = db.query(Utilizatori).filter(
+        Utilizatori.id == session.id_utilizator if session else False,
+        Utilizatori.este_sters.is_(False), Utilizatori.stare_cont == 'activ',
+    ).first()
+    if not user:
+        raise HTTPException(401, 'Autentificare necesară.')
+    return user
+
+
+@router.get('/finante')
+def my_finances(user: Utilizatori = Depends(require_user), db: Session = Depends(get_db)):
+    dashboard = AuthorFinanceService(db).get_dashboard(user.id)
+    if not dashboard:
+        raise HTTPException(404, 'Nu există un profil de creator activ pentru acest cont.')
+    _, profile, balance, requests = dashboard
+    return {
+        'stare_creator': profile.stare_creator,
+        'stare_verificare': profile.stare_verificare_retragere,
+        'sold': {name: str(getattr(balance, name)) for name in (
+            'in_asteptare', 'disponibil_brut', 'rezervat', 'platit', 'disponibil_pentru_retragere',
+        )},
+        'cereri': [{'id': item.id, 'suma': str(item.suma), 'stare': item.stare,
+                    'data_crearii': item.data_crearii, 'expira_la': item.expira_la} for item in requests],
+    }
+
+
+@router.post('/finante/retrageri', status_code=201)
+def request_withdrawal(payload: WithdrawalData, user: Utilizatori = Depends(require_user), db: Session = Depends(get_db)):
+    withdrawal = AuthorFinanceService(db).request_withdrawal(user.id, payload.suma)
+    return {'id': withdrawal.id, 'stare': withdrawal.stare}
+
+
+@router.post('/finante/verificare')
+def request_creator_verification(user: Utilizatori = Depends(require_user), db: Session = Depends(get_db)):
+    profile = AuthorFinanceService(db).request_verification(user.id)
+    return {'stare_verificare': profile.stare_verificare_retragere}

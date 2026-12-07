@@ -91,6 +91,9 @@ class AccessSessionService:
             session = self.db.query(SesiuniAcces).filter(
                 SesiuniAcces.token_hash == self._hash_token(raw_token),
             ).with_for_update().first()
+        if session and session.id_utilizator is not None:
+            session.revocata_la = now
+            session = None
         if not session or not self._is_active(session, now):
             session = SesiuniAcces(data_ultima_activitate=now)
             self.db.add(session)
