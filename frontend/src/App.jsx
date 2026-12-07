@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import Account from './Account'
+import ChapterContent from './ChapterContent'
 
 const API_URL = '/api/v1'
 const ADMIN_CATEGORIES_PATH = '/admin/categorii-api'
@@ -173,7 +174,7 @@ function PublicCatalog() {
         <article className="reader">
           <p className="eyebrow">Capitolul {capitolCitit.numar_capitol}</p>
           <h1>{capitolCitit.titlu}</h1>
-          <div className="reader-content">{capitolCitit.continut}</div>
+          <ChapterContent content={capitolCitit.continut} format={capitolCitit.format_continut} />
         </article>
       </main>
     )

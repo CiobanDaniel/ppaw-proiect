@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ChapterTextEditor from './ChapterTextEditor'
 
 async function request(path, options = {}) {
   const response = await fetch(`/api/studio/carti/${path}`, {
@@ -15,6 +16,7 @@ export default function DraftEditor({ book, onClose, onSaved }) {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [chapterFormVersion, setChapterFormVersion] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -44,7 +46,7 @@ export default function DraftEditor({ book, onClose, onSaved }) {
       const saved = await request(`${book.id}/capitole${suffix}`, { method: 'POST', body: JSON.stringify(values) })
       setChapters((previous) => [...previous.filter((item) => item.id !== saved.id), saved].sort((a, b) => a.numar - b.numar))
       setChapter(null)
-      form.reset()
+      setChapterFormVersion((version) => version + 1)
       setMessage('Capitolul a fost salvat ca schiță.')
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
@@ -69,11 +71,11 @@ export default function DraftEditor({ book, onClose, onSaved }) {
     </form>
     <h3>Capitole</h3>
     {chapters.length ? <ul>{chapters.map((item) => <li key={item.id}>{item.numar}. {item.titlu} — {item.stare === 'ciorna' ? <button type="button" onClick={() => setChapter(item)}>Editează</button> : 'Publicat'}</li>)}</ul> : <p>Nu există capitole.</p>}
-    <form key={chapter?.id || 'new'} className="account-form" onSubmit={saveChapter}>
+    <form key={`${chapter?.id || 'new'}-${chapterFormVersion}`} className="account-form" onSubmit={saveChapter}>
       <h4>{chapter ? 'Editează capitolul' : 'Capitol nou'}</h4>
       <label>Număr<input name="numar" type="number" min="1" max="2147483647" defaultValue={chapter?.numar || 1} required /></label>
       <label>Titlu<input name="titlu" defaultValue={chapter?.titlu || ''} maxLength="150" required /></label>
-      <label>Text<textarea name="continut" defaultValue={chapter?.continut || ''} maxLength="200000" rows="10" /></label>
+      <ChapterTextEditor chapter={chapter} />
       <button className="primary-button" disabled={busy}>Salvează capitolul</button>
       {chapter && <button type="button" onClick={() => setChapter(null)}>Anulează editarea</button>}
     </form>
