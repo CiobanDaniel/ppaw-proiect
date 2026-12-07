@@ -6,17 +6,18 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
-# Importă SessionLocal și accessors din crud
 try:
-    from .crud import CategoriiAccessor # sau alte entități dorite
     from .access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, set_access_cookie
     from .api_dependencies import get_db
     from .admin_dependencies import require_admin_api
+    from .service_dependencies import get_categories_service
+    from .services.categories import CategoryService, CategoryValidationError
 except ImportError:
-    from crud import CategoriiAccessor
     from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, set_access_cookie
     from api_dependencies import get_db
     from admin_dependencies import require_admin_api
+    from service_dependencies import get_categories_service
+    from services.categories import CategoryService, CategoryValidationError
 
 api_router = APIRouter(prefix="/api", tags=["API Lab 7"])
 
@@ -40,13 +41,6 @@ class SesiuneAccesResponseSchema(BaseModel):
     expira_la: Optional[datetime] = None
 
 
-def normalized_category_name(value: str) -> str:
-    value = value.strip()
-    if not value:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='Numele categoriei este obligatoriu.')
-    return value
-
-
 @api_router.get('/sesiune', response_model=SesiuneAccesResponseSchema)
 def get_sau_creeaza_sesiune(request: Request, response: Response, db: Session = Depends(get_db)):
     """Asigură o sesiune guest fără a crea un cont de utilizator."""
@@ -64,14 +58,12 @@ def get_sau_creeaza_sesiune(request: Request, response: Response, db: Session = 
 
 # --- EXERCIȚIUL 1: Endpoint-uri GET și GET(int id) ---
 @api_router.get("/categorii", response_model=List[CategorieResponseSchema])
-def get_toate_categorii_api(db: Session = Depends(get_db)):
-    accessor = CategoriiAccessor(db)
-    return accessor.get_toate_categoriile()
+def get_toate_categorii_api(service: CategoryService = Depends(get_categories_service)):
+    return service.get_all()
 
 @api_router.get("/categorii/{cat_id}", response_model=CategorieResponseSchema)
-def get_categorie_id_api(cat_id: int, db: Session = Depends(get_db)):
-    accessor = CategoriiAccessor(db)
-    categorie = accessor.get_categorie_by_id(cat_id)
+def get_categorie_id_api(cat_id: int, service: CategoryService = Depends(get_categories_service)):
+    categorie = service.get_by_id(cat_id)
     if not categorie:
         raise HTTPException(status_code=404, detail="Categoria nu a fost găsită.")
     return categorie
@@ -81,14 +73,14 @@ def get_categorie_id_api(cat_id: int, db: Session = Depends(get_db)):
 @api_router.post("/categorii", response_model=CategorieResponseSchema, status_code=status.HTTP_201_CREATED)
 def create_categorie_api(
     payload: CategorieCreateUpdateSchema,
-    db: Session = Depends(get_db),
+    service: CategoryService = Depends(get_categories_service),
     _administrator=Depends(require_admin_api),
 ):
-    accessor = CategoriiAccessor(db)
     try:
-        noua_cat = accessor.add_categorie(nume=normalized_category_name(payload.nume), descriere=payload.descriere)
+        noua_cat = service.create(payload.nume, payload.descriere)
+    except CategoryValidationError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except IntegrityError as exc:
-        db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail='Există deja o categorie cu acest nume.') from exc
     return noua_cat
 
@@ -96,14 +88,14 @@ def create_categorie_api(
 def update_categorie_api(
     cat_id: int,
     payload: CategorieCreateUpdateSchema,
-    db: Session = Depends(get_db),
+    service: CategoryService = Depends(get_categories_service),
     _administrator=Depends(require_admin_api),
 ):
-    accessor = CategoriiAccessor(db)
     try:
-        actualizata = accessor.update_categorie(cat_id=cat_id, nume=normalized_category_name(payload.nume), descriere=payload.descriere)
+        actualizata = service.update(cat_id, payload.nume, payload.descriere)
+    except CategoryValidationError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except IntegrityError as exc:
-        db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail='Există deja o categorie cu acest nume.') from exc
     if not actualizata:
         raise HTTPException(status_code=404, detail="Categoria nu a fost găsită.")
@@ -113,9 +105,8 @@ def update_categorie_api(
 @api_router.delete("/categorii/{cat_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_categorie_api(
     cat_id: int,
-    db: Session = Depends(get_db),
+    service: CategoryService = Depends(get_categories_service),
     _administrator=Depends(require_admin_api),
 ):
-    accessor = CategoriiAccessor(db)
-    if not accessor.hard_delete(cat_id):
+    if not service.delete(cat_id):
         raise HTTPException(status_code=404, detail="Categoria nu a fost găsită.")

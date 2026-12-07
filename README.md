@@ -5,10 +5,16 @@ Creator Hub este un MVP database-first pentru o platformă de tip creator. Aplic
 ## Componente
 
 - Platformă publică React: catalogul cărților publicate și citirea capitolelor gratuite.
+- Catalogul permite căutare după titlu, autor sau descriere și filtrare după categorie. Preferințele de temă și limbă pentru catalog sunt salvate în browser; tema este partajată cu administrarea. Traducerea celorlalte ecrane nu este încă completă.
 - Sesiuni guest: un vizitator primește un cookie opac; nu se creează un rând fals în `utilizatori`.
+- Cont unificat: un utilizator poate deveni creator și poate avea simultan drepturi administrative, fără un al doilea cont.
 - Admin MVC: operații de administrare pentru conținut, comunitate, finanțe și sistem.
 - API REST: endpointuri Pydantic pentru categorii și catalogul public.
 - Documentație OpenAPI: disponibilă numai unui administrator autentificat.
+- Înregistrare și autentificare pentru contul comun; creatorii își pot consulta soldul și cererile de retragere din interfața publică.
+- Studioul personal permite utilizatorilor autentificați să creeze și să editeze schițe private de cărți și capitole; prima schiță creează profilul de creator nevalidat.
+- Editorul de capitole acceptă text simplu sau un subset de Markdown: titluri (`#` până la `###` la începutul liniei), bold (`**text**`), italic (`*text*`), citate (`>`) și elemente de listă (`-`). Previzualizarea și reader-ul afișează HTML-ul introdus ca text.
+- Un capitol poate avea până la 30 imagini PNG, JPEG sau WebP, de maximum 5 MiB fiecare. În text formatat, autorul le poate insera pe linii separate folosind butoanele editorului; cele neutilizate în text apar la final, în ordinea stabilită. Înainte de publicare, imaginile pot fi reordonate sau șterse definitiv; pentru o imagine inserată trebuie eliminată și salvată mai întâi referința din text.
 
 ## Structură
 
@@ -23,6 +29,7 @@ PPAW/
 │   ├── authentication.py       # Derivarea parolei și verificarea adminului
 │   ├── config.py               # Configurare comună
 │   ├── crud.py                 # Accesori SQLAlchemy
+│   ├── community_accessors.py   # Moderare pentru comentarii și recenzii
 │   ├── models.py               # Modele ORM
 │   └── main.py                 # Punct de intrare FastAPI
 ├── frontend/                   # React/Vite; `dist/` este produs de build
@@ -95,6 +102,7 @@ Ambele comenzi sunt suportate.
 | [Platformă publică](http://127.0.0.1:8080/) | Public; catalog și capitole gratuite |
 | [Login admin](http://127.0.0.1:8080/admin/login) | Cont cu rol `admin` |
 | [MVC admin](http://127.0.0.1:8080/admin) | Sesiune admin |
+| [Solduri autori](http://127.0.0.1:8080/admin/autori/finante) | Sesiune admin; verifică soldurile și rezervă retrageri pentru autorii activi |
 | [CRUD categorii](http://127.0.0.1:8080/admin/categorii-api) | Sesiune admin; consumă `GET`, `POST`, `PUT`, `DELETE` din `/api/categorii` |
 | [Swagger/OpenAPI](http://127.0.0.1:8080/admin/docs) | Sesiune admin; folosește același cookie ca MVC-ul |
 
@@ -106,9 +114,46 @@ Ambele comenzi sunt suportate.
 - `/api/v1/capitole/{id}/citire` permite numai capitole gratuite și creează/actualizează sesiunea guest.
 - `GET /api/categorii` este disponibil pentru citire.
 - `POST`, `PUT` și `DELETE /api/categorii` cer o sesiune de administrator.
+- `/api/cont/inregistrare`, `/api/cont/login`, `/api/cont/logout` și `/api/cont/me` gestionează contul și sesiunea comună.
+- `/api/cont/finante` și operațiile sale folosesc exclusiv utilizatorul din sesiunea curentă; retragerea este disponibilă creatorilor verificați.
+- Endpointurile `/api/studio/carti` listează lucrările proprii și permit crearea și editarea schițelor. Publicarea cere cel puțin un capitol cu text sau imagini și publică toate capitolele active ale cărții într-o singură tranzacție. Capitolele noi create în studio sunt gratuite; cele existente își păstrează setările de acces.
+- Cărțile publicate pot avea o revizie privată în `revizii_carti`. Autorul poate edita textul și imaginile capitolelor existente și poate adăuga capitole noi. Imaginile noi sunt private până la publicarea reviziei; eliminarea imaginilor publicate devine definitivă la publicare. Dacă versiunea publică sau revizia se schimbă în altă sesiune, publicarea este blocată; resetarea la versiunea publicată înlocuiește revizia după confirmare. Ștergerea capitolelor publicate din revizie nu este încă disponibilă.
+
+După modificări în frontend rulează `npm run build` în directorul `frontend`, apoi repornește aplicația. Verificarea creatorilor este demonstrativă; nu există încă integrare cu o bancă sau cu un serviciu de verificare a identității.
 
 ## Git și fișiere locale
 
 `.gitignore` exclude artefactele locale: medii virtuale, `__pycache__`, fișiere `.pyc`, directoare `tmp/`, buildul React, `.env`, loguri și cache-uri de test. Nu adăuga manual `frontend/dist`, fișiere temporare sau cache-uri Python în commituri.
+
+## Reguli de integritate
+
+- Ștergerea din interfață este logică pentru utilizatori, cărți, capitole, recenzii și comentarii; sesiunile unui utilizator șters sunt revocate.
+- Baza de date validează stările principale, intervalele de date, soldul de puncte, unicitatea numelor de categorii și a cheilor de configurare.
+- Rambursările anulează abonamentul, punctele și veniturile autorului asociate. Cererile de retragere aprobate nu pot depăși venitul neanulat disponibil.
+- Fiecare venit devine disponibil după 30 de zile. O cerere de retragere necesită minimum 50 RON, rezervă soldul pentru șapte zile și expiră automat dacă nu este procesată.
+- Istoricul plăților, retragerilor, veniturilor, abonamentelor, rapoartelor și tranzacțiilor de puncte este protejat de ștergerile fizice în cascadă.
+- `utilizator_roluri` acordă drepturi suplimentare, iar `profiluri_autori` separă publicarea de verificarea pentru retrageri. Datele bancare nu sunt încă stocate; ele vor necesita un modul dedicat de criptare înainte de a fi introduse.
+
+### Migrarea către contul unificat
+
+Migrarea `a91e2b7c4d8f` păstrează conturile existente și transformă automat datele vechi: utilizatorii cu rolul vechi `admin` primesc grantul `admin`, iar cei cu rolul vechi `autor` primesc un profil de creator activ, însă neverificat pentru retrageri. Coloana veche `utilizatori.rol` este păstrată temporar numai pentru compatibilitate; noile verificări de acces folosesc granturile și profilul de creator.
+
+Un creator poate avea draft-uri în starea `nevalidat`; prima publicare îl activează. Retragerile cer atât creator activ, cât și verificare aprobată. Auditul verificării stochează doar decizia și observațiile; nu introduce date bancare necriptate.
+
+După actualizarea codului, rulează întotdeauna migrările înainte de pornirea aplicației:
+
+```powershell
+.\.venv\Scripts\alembic.exe upgrade head
+```
+
+Migrarea `f8b4e1d3c729` adaugă formatul conținutului capitolelor. Capitolele existente rămân text simplu; formatul poate fi schimbat explicit la editare. Acesta este un subset de Markdown, fără linkuri, imagini sau HTML încorporat.
+
+Migrarea `c7f3b2a19d54` adaugă imaginile ordonate în `imagini_capitol`; fișierele sunt incluse în backupul bazei de date. Doar autorul poate vedea imaginile schițelor sale. Publicul poate accesa imaginile capitolelor publicate și gratuite. Tipul imaginii este verificat după semnătură; această versiune demonstrativă nu reprocesează imaginile sau scanează conținutul încărcat.
+
+Migrarea `d5c8a9e31f72` adaugă reviziile private pentru cărțile publicate; versiunea publică rămâne disponibilă până la publicarea reviziei.
+
+Migrarea `f48c2a8b7e91` adaugă stocarea privată pentru imaginile noi din revizii. Salvează revizia înainte de încărcare; la publicare fișierele și referințele lor sunt transferate atomic în capitole. Resetarea reviziei elimină fișierele private ale acesteia.
+
+Testul opțional PostgreSQL rulează fluxul de schiță și publicare într-o tranzacție anulată la final: setează `$env:PPAW_TEST_POSTGRES='1'`, apoi rulează `.\.venv\Scripts\python.exe -m unittest tests.test_postgres_workflow -v`.
 
 Pentru istoricul proiectului, păstrează commiturile mici și tematice, cu cel mult cinci fișiere per commit. Push-ul și PR-ul se fac după verificarea locală a tuturor commiturilor.

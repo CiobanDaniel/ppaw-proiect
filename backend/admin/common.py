@@ -12,20 +12,24 @@ try:
     from ..config import ADMIN_PREFIX, BASE_DIR
     from ..crud import (
         AdminOperationError, AlerteAccessor, AnaliticeAccessor, CapitoleAccessor,
-        CartiAccessor, CategoriiAccessor, CereriRetragereAccessor, ComentariiAccessor,
+        CartiAccessor, CategoriiAccessor, CereriRetragereAccessor,
         EvenimenteAccessor, NiveleAccessor, NotificariAccessor, PlatiAccessor,
-        RapoarteAccessor, RecenziiAccessor, SessionLocal, SetariAccessor,
-        UtilizatoriAccessor,
+        RapoarteAccessor, SessionLocal, SetariAccessor,
     )
+    from ..community_accessors import ComentariiAccessor, RecenziiAccessor
+    from ..services.author_finance import AuthorFinanceService
+    from ..user_accessors import UtilizatoriAccessor
 except ImportError:
     from config import ADMIN_PREFIX, BASE_DIR
     from crud import (
         AdminOperationError, AlerteAccessor, AnaliticeAccessor, CapitoleAccessor,
-        CartiAccessor, CategoriiAccessor, CereriRetragereAccessor, ComentariiAccessor,
+        CartiAccessor, CategoriiAccessor, CereriRetragereAccessor,
         EvenimenteAccessor, NiveleAccessor, NotificariAccessor, PlatiAccessor,
-        RapoarteAccessor, RecenziiAccessor, SessionLocal, SetariAccessor,
-        UtilizatoriAccessor,
+        RapoarteAccessor, SessionLocal, SetariAccessor,
     )
+    from community_accessors import ComentariiAccessor, RecenziiAccessor
+    from services.author_finance import AuthorFinanceService
+    from user_accessors import UtilizatoriAccessor
 
 
 templates = Jinja2Templates(directory=str(BASE_DIR / 'templates'))
@@ -112,6 +116,7 @@ get_levels_accessor = accessor_dependency(NiveleAccessor)
 get_events_accessor = accessor_dependency(EvenimenteAccessor)
 get_payments_accessor = accessor_dependency(PlatiAccessor)
 get_withdrawals_accessor = accessor_dependency(CereriRetragereAccessor)
+get_author_finance_service = accessor_dependency(AuthorFinanceService)
 get_reports_accessor = accessor_dependency(RapoarteAccessor)
 get_notifications_accessor = accessor_dependency(NotificariAccessor)
 get_analytics_accessor = accessor_dependency(AnaliticeAccessor)
@@ -120,7 +125,7 @@ get_analytics_accessor = accessor_dependency(AnaliticeAccessor)
 __all__ = ['AdminOperationError', 'AdminValidationError', 'VALID_ALERT_TYPES', 'VALID_BOOK_STATES',
            'VALID_REPORT_STATES', 'VALID_ROLES', 'VALID_WITHDRAWAL_STATES', 'get_alerts_accessor',
            'get_analytics_accessor', 'get_books_accessor', 'get_categories_accessor', 'get_chapters_accessor',
-           'get_comments_accessor', 'get_events_accessor', 'get_levels_accessor', 'get_notifications_accessor',
+           'get_author_finance_service', 'get_comments_accessor', 'get_events_accessor', 'get_levels_accessor', 'get_notifications_accessor',
            'get_or_404', 'get_payments_accessor', 'get_reports_accessor', 'get_reviews_accessor',
            'get_settings_accessor', 'get_users_accessor', 'get_withdrawals_accessor', 'parse_form_datetime',
            'redirect_with_feedback', 'require_choice', 'require_non_negative', 'require_present',

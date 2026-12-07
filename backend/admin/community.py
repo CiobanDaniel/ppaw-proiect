@@ -5,6 +5,11 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Form, Request
 
+try:
+    from ..authentication import hash_password
+except ImportError:
+    from authentication import hash_password
+
 from .common import (
     AdminValidationError, VALID_ROLES, get_comments_accessor, get_or_404,
     get_reviews_accessor, get_users_accessor, redirect_with_feedback,
@@ -33,13 +38,17 @@ def users_create_get(request: Request):
 
 @router.post('/utilizatori/creare')
 def users_create_post(
-    nume_utilizator: str = Form(...), email: str = Form(...), parola_hash: str = Form(...),
+    nume_utilizator: str = Form(...), email: str = Form(...), parola: str = Form(...),
     rol: str = Form('cititor'), telefon: Optional[str] = Form(None), adresa: Optional[str] = Form(None),
     data_nasterii: Optional[date] = Form(None), accessor=Depends(get_users_accessor),
 ):
+    try:
+        parola_hash = hash_password(require_present(parola, 'Parola'))
+    except ValueError as exc:
+        raise AdminValidationError(str(exc)) from exc
     accessor.add_entity(
         require_present(nume_utilizator, 'Numele utilizatorului'), require_present(email, 'Emailul'),
-        require_present(parola_hash, 'Parola demonstrativă'), require_choice(rol, VALID_ROLES, 'rol'),
+        parola_hash, require_choice(rol, VALID_ROLES, 'rol'),
         telefon, adresa, data_nasterii,
     )
     return redirect_with_feedback('/utilizatori', 'success', 'Utilizatorul a fost creat.')
@@ -91,8 +100,8 @@ def reviews_edit_post(rec_id: int, nota: int = Form(...), text_comentariu: str =
 
 @router.post('/recenzii/stergere/{rec_id}')
 def reviews_delete_post(rec_id: int, accessor=Depends(get_reviews_accessor)):
-    get_or_404(accessor.hard_delete(rec_id), 'Recenzia')
-    return redirect_with_feedback('/recenzii', 'success', 'Recenzia a fost ștearsă definitiv.')
+    get_or_404(accessor.soft_delete(rec_id), 'Recenzia')
+    return redirect_with_feedback('/recenzii', 'success', 'Recenzia a fost ștearsă logic.')
 
 
 @router.get('/comentarii')
@@ -114,5 +123,5 @@ def comments_edit_post(com_id: int, continut: str = Form(...), accessor=Depends(
 
 @router.post('/comentarii/stergere/{com_id}')
 def comments_delete_post(com_id: int, accessor=Depends(get_comments_accessor)):
-    get_or_404(accessor.hard_delete(com_id), 'Comentariul')
-    return redirect_with_feedback('/comentarii', 'success', 'Comentariul a fost șters definitiv.')
+    get_or_404(accessor.soft_delete(com_id), 'Comentariul')
+    return redirect_with_feedback('/comentarii', 'success', 'Comentariul a fost șters logic.')

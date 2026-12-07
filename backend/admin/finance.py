@@ -1,17 +1,57 @@
 """Rute MVC pentru abonamente, evenimente, plăți și retrageri."""
 
+from decimal import Decimal
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Form, Request
 
 from .common import (
-    AdminValidationError, VALID_WITHDRAWAL_STATES, get_events_accessor, get_levels_accessor,
+    AdminValidationError, VALID_WITHDRAWAL_STATES, get_author_finance_service, get_events_accessor, get_levels_accessor,
     get_or_404, get_payments_accessor, get_withdrawals_accessor, parse_form_datetime,
     redirect_with_feedback, require_choice, require_non_negative, require_present, templates,
 )
 
 
 router = APIRouter()
+
+
+@router.get('/autori/finante')
+def authors_finance_index(request: Request, service=Depends(get_author_finance_service)):
+    return templates.TemplateResponse(request, 'admin/authors/finance.html', {'autori': service.get_authors()})
+
+
+@router.get('/autori/{author_id}/finante')
+def author_finance_dashboard(request: Request, author_id: int, service=Depends(get_author_finance_service)):
+    dashboard = service.get_dashboard(author_id)
+    if not dashboard:
+        raise AdminValidationError('Autorul nu este activ sau nu există.')
+    autor, profil_autor, sold, cereri = dashboard
+    return templates.TemplateResponse(request, 'admin/authors/finance.html', {
+        'autori': service.get_authors(), 'autor': autor, 'profil_autor': profil_autor, 'sold': sold, 'cereri': cereri,
+    })
+
+
+@router.post('/autori/{author_id}/finante/retrageri')
+def author_finance_withdrawal(
+    author_id: int, suma: Decimal = Form(...), service=Depends(get_author_finance_service),
+):
+    service.request_withdrawal(author_id, suma)
+    return redirect_with_feedback(f'/autori/{author_id}/finante', 'success', 'Cererea de retragere a fost rezervată.')
+
+
+@router.post('/autori/{author_id}/finante/verificare/solicita')
+def author_finance_request_verification(author_id: int, service=Depends(get_author_finance_service)):
+    service.request_verification(author_id)
+    return redirect_with_feedback(f'/autori/{author_id}/finante', 'success', 'Profilul a fost trimis spre verificare.')
+
+
+@router.post('/autori/{author_id}/finante/verificare/decizie')
+def author_finance_resolve_verification(
+    request: Request, author_id: int, decizie: str = Form(...), observatii: Optional[str] = Form(None),
+    service=Depends(get_author_finance_service),
+):
+    service.resolve_verification(author_id, request.state.admin_user_id, decizie, observatii)
+    return redirect_with_feedback(f'/autori/{author_id}/finante', 'success', 'Verificarea profilului a fost actualizată.')
 
 
 @router.get('/abonamente')
@@ -91,8 +131,8 @@ def events_edit_post(ev_id: int, nume: str = Form(...), recompensa_puncte: int =
 
 @router.post('/evenimente/stergere/{ev_id}')
 def events_delete_post(ev_id: int, accessor=Depends(get_events_accessor)):
-    get_or_404(accessor.hard_delete(ev_id), 'Evenimentul')
-    return redirect_with_feedback('/evenimente', 'success', 'Evenimentul a fost șters definitiv.')
+    get_or_404(accessor.dezactiveaza_eveniment(ev_id), 'Evenimentul')
+    return redirect_with_feedback('/evenimente', 'success', 'Evenimentul a fost dezactivat; istoricul său a fost păstrat.')
 
 
 @router.get('/plati')

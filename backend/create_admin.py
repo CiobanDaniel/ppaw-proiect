@@ -11,10 +11,12 @@ import getpass
 
 try:
     from .authentication import hash_password
+    from .authorization import ADMIN_ROLE, grant_role
     from .crud import SessionLocal
     from .models import Utilizatori
 except ImportError:
     from authentication import hash_password
+    from authorization import ADMIN_ROLE, grant_role
     from crud import SessionLocal
     from models import Utilizatori
 
@@ -40,14 +42,17 @@ def main() -> None:
         ).first()
         if existing:
             parser.error('Numele de utilizator sau emailul exista deja.')
-        db.add(Utilizatori(
+        administrator = Utilizatori(
             nume_utilizator=arguments.nume_utilizator,
             email=arguments.email,
             parola_hash=hash_password(password),
             rol='admin',
             stare_cont='activ',
             puncte=0,
-        ))
+        )
+        db.add(administrator)
+        db.flush()
+        grant_role(db, administrator.id, ADMIN_ROLE)
         db.commit()
     finally:
         db.close()

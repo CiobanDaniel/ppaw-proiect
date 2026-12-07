@@ -1,14 +1,16 @@
 import datetime
 import os
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 try:
+    from .authorization import get_active_admin, list_active_admins
     from .models import Utilizatori, Carti
     from . import models as _models
     import sys
     sys.modules.setdefault("models", _models)
 except ImportError:
+    from authorization import get_active_admin, list_active_admins
     from models import Utilizatori, Carti
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg2://postgres:3903@localhost:5432/proiect_codefirst")
@@ -27,64 +29,6 @@ def commit_or_raise(db_session, message: str = "Nu s-a putut salva modificarea. 
         db_session.rollback()
         raise AdminOperationError(message) from exc
 
-class UtilizatoriAccessor:
-    def __init__(self, db_session):
-        self.db = db_session
-
-    def get_all_users(self):
-        return self.db.query(Utilizatori).filter(Utilizatori.este_sters.is_(False)).all()
-
-    def get_user_by_id(self, user_id: int):
-        # Returnează un singur utilizator pentru acțiunile Details și Edit (GET)
-        from models import Utilizatori
-        return self.db.query(Utilizatori).filter(Utilizatori.id == user_id, Utilizatori.este_sters.is_(False)).first()
-
-    def add_entity(self, nume_utilizator: str, email: str, parola_hash: str, rol: str, telefon: str, adresa: str, data_nasterii):
-        # Echivalentul AddEntity pentru acțiunea Create (POST)
-        from models import Utilizatori
-        nou_utilizator = Utilizatori(
-            nume_utilizator=nume_utilizator,
-            email=email,
-            parola_hash=parola_hash,
-            rol=rol,
-            telefon=telefon,
-            adresa=adresa,
-            data_nasterii=data_nasterii
-        )
-        self.db.add(nou_utilizator)
-        self.db.commit()
-        self.db.refresh(nou_utilizator)
-        return nou_utilizator
-
-    def update_entity(self, user_id: int, nume_utilizator: str, email: str, rol: str, telefon: str, adresa: str, data_nasterii):
-        # Echivalentul UpdateEntity pentru acțiunea Edit (POST)
-        utilizator = self.get_user_by_id(user_id)
-        if utilizator:
-            utilizator.nume_utilizator = nume_utilizator
-            utilizator.email = email
-            utilizator.rol = rol
-            utilizator.telefon = telefon
-            utilizator.adresa = adresa
-            utilizator.data_nasterii = data_nasterii
-            
-            self.db.commit()
-            self.db.refresh(utilizator)
-        return utilizator
-
-    def soft_delete(self, user_id: int):
-        utilizator = self.get_user_by_id(user_id)
-        if not utilizator:
-            return None
-        if utilizator.rol == 'admin':
-            are_alt_admin = self.db.query(Utilizatori).filter(
-                Utilizatori.rol == 'admin', Utilizatori.este_sters.is_(False), Utilizatori.id != user_id,
-            ).first()
-            if not are_alt_admin:
-                raise AdminOperationError('Nu poate fi șters ultimul administrator activ.')
-        utilizator.este_sters = True
-        commit_or_raise(self.db, 'Utilizatorul nu a putut fi șters logic.')
-        return utilizator
-
 class CartiAccessor:
     def __init__(self, db_session):
         self.db = db_session
@@ -100,16 +44,52 @@ class CartiAccessor:
         return self.db.query(Carti).filter(Carti.este_sters.is_(False)).all()
 
     def get_autori_pentru_dropdown(self):
-        # Extrage utilizatorii pentru formularul de Create
-        from models import Utilizatori
-        return self.db.query(Utilizatori).filter(Utilizatori.rol == 'autor', Utilizatori.este_sters.is_(False)).order_by(Utilizatori.nume_utilizator).all()
+        from models import ProfilAutor, Utilizatori
+        return self.db.query(Utilizatori).join(
+            ProfilAutor, ProfilAutor.id_utilizator == Utilizatori.id,
+        ).filter(
+            Utilizatori.este_sters.is_(False),
+            ProfilAutor.stare_creator.in_(['nevalidat', 'activ']),
+        ).order_by(Utilizatori.nume_utilizator).all()
+
+    def _get_creator_profile(self, author_id: int):
+        from models import ProfilAutor, Utilizatori
+        return self.db.query(ProfilAutor).join(
+            Utilizatori, Utilizatori.id == ProfilAutor.id_utilizator,
+        ).filter(
+            ProfilAutor.id_utilizator == author_id,
+            Utilizatori.este_sters.is_(False),
+            Utilizatori.stare_cont == 'activ',
+            ProfilAutor.stare_creator.in_(['nevalidat', 'activ']),
+        ).first()
+
+    @staticmethod
+    def _activate_creator_on_publish(profile, state: str) -> None:
+        if state == 'publicat' and profile.stare_creator != 'activ':
+            profile.stare_creator = 'activ'
+            profile.data_activarii = datetime.datetime.now(datetime.UTC)
+        if state == 'publicat':
+            profile.ultima_publicare_la = datetime.datetime.now(datetime.UTC)
+
+    def _active_title_conflict(self, author_id: int, title: str, exclude_id: int | None = None):
+        from models import Carti
+        query = self.db.query(Carti).filter(
+            Carti.id_autor == author_id,
+            Carti.este_sters.is_(False),
+            func.lower(Carti.titlu) == title.strip().lower(),
+        )
+        if exclude_id is not None:
+            query = query.filter(Carti.id != exclude_id)
+        return query.first()
 
     def add_carte(self, titlu: str, id_autor: int, descriere: str, stare: str):
         # Salvează o carte nouă legată de un autor existent
         from models import Carti
-        autor = self.db.query(Utilizatori).filter(Utilizatori.id == id_autor, Utilizatori.rol == 'autor', Utilizatori.este_sters.is_(False)).first()
-        if not autor:
-            raise AdminOperationError("Selectează un utilizator cu rolul «autor».")
+        profil_autor = self._get_creator_profile(id_autor)
+        if not profil_autor:
+            raise AdminOperationError('Selectează un creator activ sau nevalidat.')
+        if self._active_title_conflict(id_autor, titlu):
+            raise AdminOperationError('Acest autor are deja o carte activă cu același titlu.')
         noua_carte = Carti(
             titlu=titlu,
             id_autor=id_autor,
@@ -117,6 +97,7 @@ class CartiAccessor:
             stare=stare
         )
         self.db.add(noua_carte)
+        self._activate_creator_on_publish(profil_autor, stare)
         commit_or_raise(self.db, "Cartea nu a putut fi salvată. Verifică datele introduse.")
 
     def get_carte_by_id(self, carte_id: int):
@@ -126,13 +107,16 @@ class CartiAccessor:
     def update_carte(self, carte_id: int, titlu: str, id_autor: int, descriere: str, stare: str):
         carte = self.get_carte_by_id(carte_id)
         if carte:
-            autor = self.db.query(Utilizatori).filter(Utilizatori.id == id_autor, Utilizatori.rol == 'autor', Utilizatori.este_sters.is_(False)).first()
-            if not autor:
-                raise AdminOperationError("Selectează un utilizator cu rolul «autor».")
+            profil_autor = self._get_creator_profile(id_autor)
+            if not profil_autor:
+                raise AdminOperationError('Selectează un creator activ sau nevalidat.')
+            if self._active_title_conflict(id_autor, titlu, exclude_id=carte_id):
+                raise AdminOperationError('Acest autor are deja o carte activă cu același titlu.')
             carte.titlu = titlu
             carte.id_autor = id_autor
             carte.descriere = descriere
             carte.stare = stare
+            self._activate_creator_on_publish(profil_autor, stare)
             commit_or_raise(self.db, "Cartea nu a putut fi actualizată. Verifică datele introduse.")
             self.db.refresh(carte)
         return carte
@@ -160,7 +144,7 @@ class CategoriiAccessor:
         from models import Categorii
         noua_cat = Categorii(nume=nume, descriere=descriere)
         self.db.add(noua_cat)
-        self.db.commit()
+        commit_or_raise(self.db, 'Categoria nu a putut fi creată.')
         self.db.refresh(noua_cat)
         return noua_cat
 
@@ -169,7 +153,7 @@ class CategoriiAccessor:
         if categorie:
             categorie.nume = nume
             categorie.descriere = descriere
-            self.db.commit()
+            commit_or_raise(self.db, 'Categoria nu a putut fi actualizată.')
             self.db.refresh(categorie)
         return categorie
 
@@ -197,7 +181,7 @@ class SetariAccessor:
         from models import SetariPlatforma
         noua_setare = SetariPlatforma(nume_setare=nume, valoare_setare=valoare)
         self.db.add(noua_setare)
-        self.db.commit()
+        commit_or_raise(self.db, 'Setarea nu a putut fi creată.')
         return noua_setare
 
     def update_setare(self, setare_id: int, nume: str, valoare: str):
@@ -206,7 +190,7 @@ class SetariAccessor:
             setare.nume_setare = nume
             setare.valoare_setare = valoare
             setare.data_actualizarii = datetime.datetime.now()
-            self.db.commit()
+            commit_or_raise(self.db, 'Setarea nu a putut fi actualizată.')
             self.db.refresh(setare)
         return setare
 
@@ -235,7 +219,7 @@ class AlerteAccessor:
         from models import AlerteSistem
         noua_alerta = AlerteSistem(mesaj=mesaj, tip_alerta=tip_alerta)
         self.db.add(noua_alerta)
-        self.db.commit()
+        commit_or_raise(self.db, 'Alerta nu a putut fi creată.')
         return noua_alerta
 
     def update_alerta(self, alerta_id: int, mesaj: str, tip_alerta: str):
@@ -243,7 +227,7 @@ class AlerteAccessor:
         if alerta:
             alerta.mesaj = mesaj
             alerta.tip_alerta = tip_alerta
-            self.db.commit()
+            commit_or_raise(self.db, 'Alerta nu a putut fi actualizată.')
             self.db.refresh(alerta)
         return alerta
 
@@ -272,10 +256,26 @@ class CapitoleAccessor:
         from models import Carti
         return self.db.query(Carti).filter(Carti.este_sters.is_(False)).order_by(Carti.titlu).all()
 
+    def _active_chapter_conflict(self, book_id: int, chapter_number: int, title: str, exclude_id: int | None = None):
+        from models import Capitole
+        query = self.db.query(Capitole).filter(
+            Capitole.id_carte == book_id,
+            Capitole.este_sters.is_(False),
+            or_(
+                Capitole.numar_capitol == chapter_number,
+                func.lower(Capitole.titlu) == title.strip().lower(),
+            ),
+        )
+        if exclude_id is not None:
+            query = query.filter(Capitole.id != exclude_id)
+        return query.first()
+
     def add_capitol(self, id_carte: int, numar_capitol: int, titlu: str, continut: str, este_gratuit: bool, cost_puncte: int, stare: str):
         from models import Capitole, Carti
         if not self.db.query(Carti).filter(Carti.id == id_carte, Carti.este_sters.is_(False)).first():
             raise AdminOperationError('Cartea selectată nu este disponibilă.')
+        if self._active_chapter_conflict(id_carte, numar_capitol, titlu):
+            raise AdminOperationError('Această carte are deja un capitol activ cu același număr sau titlu.')
         nou_capitol = Capitole(
             id_carte=id_carte,
             numar_capitol=numar_capitol,
@@ -286,7 +286,7 @@ class CapitoleAccessor:
             stare=stare
         )
         self.db.add(nou_capitol)
-        self.db.commit()
+        commit_or_raise(self.db, 'Capitolul nu a putut fi creat.')
         return nou_capitol
 
     def update_capitol(self, cap_id: int, id_carte: int, numar_capitol: int, titlu: str, continut: str, este_gratuit: bool, cost_puncte: int, stare: str):
@@ -295,6 +295,8 @@ class CapitoleAccessor:
         if capitol:
             if not self.db.query(Carti).filter(Carti.id == id_carte, Carti.este_sters.is_(False)).first():
                 raise AdminOperationError('Cartea selectată nu este disponibilă.')
+            if self._active_chapter_conflict(id_carte, numar_capitol, titlu, exclude_id=cap_id):
+                raise AdminOperationError('Această carte are deja un capitol activ cu același număr sau titlu.')
             capitol.id_carte = id_carte
             capitol.numar_capitol = numar_capitol
             capitol.titlu = titlu
@@ -302,7 +304,7 @@ class CapitoleAccessor:
             capitol.este_gratuit = este_gratuit
             capitol.cost_puncte = cost_puncte
             capitol.stare = stare
-            self.db.commit()
+            commit_or_raise(self.db, 'Capitolul nu a putut fi actualizat.')
             self.db.refresh(capitol)
         return capitol
 
@@ -313,67 +315,6 @@ class CapitoleAccessor:
         capitol.este_sters = True
         commit_or_raise(self.db, 'Capitolul nu a putut fi șters logic.')
         return capitol
-
-class RecenziiAccessor:
-    def __init__(self, db_session):
-        self.db = db_session
-
-    def get_toate_recenziile(self):
-        from models import Recenzii
-        # Sortăm descrescător pentru a vedea cele mai noi recenzii primele
-        return self.db.query(Recenzii).order_by(Recenzii.id.desc()).all()
-
-    def get_recenzie_by_id(self, rec_id: int):
-        from models import Recenzii
-        return self.db.query(Recenzii).filter(Recenzii.id == rec_id).first()
-
-    def update_recenzie(self, rec_id: int, nota: int, text_comentariu: str):
-        # Adminul poate ajusta nota sau cenzura textul comentariului
-        recenzie = self.get_recenzie_by_id(rec_id)
-        if recenzie:
-            recenzie.nota = nota
-            recenzie.text_comentariu = text_comentariu
-            self.db.commit()
-            self.db.refresh(recenzie)
-        return recenzie
-
-    def hard_delete(self, rec_id: int):
-        recenzie = self.get_recenzie_by_id(rec_id)
-        if not recenzie:
-            return None
-        self.db.delete(recenzie)
-        commit_or_raise(self.db, 'Recenzia nu a putut fi ștearsă.')
-        return recenzie
-
-class ComentariiAccessor:
-    def __init__(self, db_session):
-        self.db = db_session
-
-    def get_toate_comentariile(self):
-        from models import Comentarii
-        # Le sortăm descrescător pentru a vedea comentariile noi primele
-        return self.db.query(Comentarii).order_by(Comentarii.id.desc()).all()
-
-    def get_comentariu_by_id(self, com_id: int):
-        from models import Comentarii
-        return self.db.query(Comentarii).filter(Comentarii.id == com_id).first()
-
-    def update_comentariu(self, com_id: int, continut: str):
-        # Adminul poate edita/cenzura doar textul
-        comentariu = self.get_comentariu_by_id(com_id)
-        if comentariu:
-            comentariu.continut = continut
-            self.db.commit()
-            self.db.refresh(comentariu)
-        return comentariu
-
-    def hard_delete(self, com_id: int):
-        comentariu = self.get_comentariu_by_id(com_id)
-        if not comentariu:
-            return None
-        self.db.delete(comentariu)
-        commit_or_raise(self.db, 'Comentariul nu a putut fi șters.')
-        return comentariu
 
 class NiveleAccessor:
     def __init__(self, db_session):
@@ -391,7 +332,7 @@ class NiveleAccessor:
         from models import NiveleAbonament
         nou_nivel = NiveleAbonament(nume=nume, pret_real=pret_real, descriere_beneficii=descriere_beneficii)
         self.db.add(nou_nivel)
-        self.db.commit()
+        commit_or_raise(self.db, 'Nivelul de abonament nu a putut fi creat.')
         return nou_nivel
 
     def update_nivel(self, nivel_id: int, nume: str, pret_real: float, descriere_beneficii: str):
@@ -400,15 +341,19 @@ class NiveleAccessor:
             nivel.nume = nume
             nivel.pret_real = pret_real
             nivel.descriere_beneficii = descriere_beneficii
-            self.db.commit()
+            commit_or_raise(self.db, 'Nivelul de abonament nu a putut fi actualizat.')
             self.db.refresh(nivel)
         return nivel
 
     def soft_delete(self, nivel_id: int):
+        from models import Utilizatori
         nivel = self.get_nivel_by_id(nivel_id)
         if not nivel:
             return None
         nivel.este_sters = True
+        self.db.query(Utilizatori).filter(
+            Utilizatori.id_nivel_curent == nivel_id,
+        ).update({Utilizatori.id_nivel_curent: None}, synchronize_session=False)
         commit_or_raise(self.db, 'Nivelul de abonament nu a putut fi șters logic.')
         return nivel
 
@@ -428,7 +373,7 @@ class EvenimenteAccessor:
         from models import EvenimentePromotionale
         nou_ev = EvenimentePromotionale(nume=nume, recompensa_puncte=recompensa_puncte, data_inceput=data_inceput, data_sfarsit=data_sfarsit, este_activ=este_activ)
         self.db.add(nou_ev)
-        self.db.commit()
+        commit_or_raise(self.db, 'Evenimentul nu a putut fi creat.')
         return nou_ev
 
     def update_eveniment(self, ev_id: int, nume: str, recompensa_puncte: int, data_inceput, data_sfarsit, este_activ: bool):
@@ -439,16 +384,16 @@ class EvenimenteAccessor:
             ev.data_inceput = data_inceput
             ev.data_sfarsit = data_sfarsit
             ev.este_activ = este_activ
-            self.db.commit()
+            commit_or_raise(self.db, 'Evenimentul nu a putut fi actualizat.')
             self.db.refresh(ev)
         return ev
 
-    def hard_delete(self, ev_id: int):
+    def dezactiveaza_eveniment(self, ev_id: int):
         eveniment = self.get_eveniment_by_id(ev_id)
         if not eveniment:
             return None
-        self.db.delete(eveniment)
-        commit_or_raise(self.db, 'Evenimentul nu a putut fi șters.')
+        eveniment.este_activ = False
+        commit_or_raise(self.db, 'Evenimentul nu a putut fi dezactivat.')
         return eveniment
 
 class PlatiAccessor:
@@ -465,14 +410,13 @@ class PlatiAccessor:
         return self.db.query(Plati).filter(Plati.id == plata_id).first()
 
     def get_admini(self):
-        from models import Utilizatori
-        return self.db.query(Utilizatori).filter(Utilizatori.rol == 'admin').order_by(Utilizatori.nume_utilizator).all()
+        return list_active_admins(self.db)
 
     def anuleaza_plata_si_servicii(self, plata_id: int, id_admin: int, motiv: str):
         """Rambursare demonstrativă atomică, cu audit și fără rată de conversie inventată."""
-        from models import Plati, IstoricAbonamente, TranzactiiPuncte, Utilizatori
+        from models import Plati, IstoricAbonamente, TranzactiiPuncte, Utilizatori, VenituriAutori
 
-        admin = self.db.query(Utilizatori).filter(Utilizatori.id == id_admin, Utilizatori.rol == 'admin').first()
+        admin = get_active_admin(self.db, id_admin)
         if not admin:
             raise AdminOperationError("Selectează un administrator valid pentru rambursare.")
 
@@ -515,6 +459,12 @@ class PlatiAccessor:
         if abonament:
             abonament.stare = 'anulat'
             abonament.data_sfarsit = datetime.datetime.now(datetime.UTC)
+        for venit in self.db.query(VenituriAutori).filter(
+            VenituriAutori.id_plata_sursa == plata.id,
+            VenituriAutori.este_anulat.is_(False),
+        ).with_for_update():
+            venit.este_anulat = True
+            venit.data_anularii = datetime.datetime.now(datetime.UTC)
         if tranzactie_puncte:
             utilizator.puncte -= tranzactie_initiala.valoare
             self.db.add(tranzactie_puncte)
@@ -527,6 +477,12 @@ class CereriRetragereAccessor:
 
     def get_toate_cererile(self):
         from models import CereriRetragere
+        try:
+            from .services.revenue import RevenueService
+        except ImportError:
+            from services.revenue import RevenueService
+        if RevenueService(self.db).expire_pending_requests():
+            commit_or_raise(self.db, 'Cererile expirate nu au putut fi actualizate.')
         return self.db.query(CereriRetragere).order_by(CereriRetragere.data_crearii.desc()).all()
 
     def get_cerere_by_id(self, cerere_id: int):
@@ -534,23 +490,41 @@ class CereriRetragereAccessor:
         return self.db.query(CereriRetragere).filter(CereriRetragere.id == cerere_id).first()
 
     def get_admini(self):
-        from models import Utilizatori
-        return self.db.query(Utilizatori).filter(Utilizatori.rol == 'admin').order_by(Utilizatori.nume_utilizator).all()
+        return list_active_admins(self.db)
 
     def proceseaza_cerere(self, cerere_id: int, noua_stare: str, id_admin_procesare: int, observatii: str | None):
         from models import CereriRetragere, Utilizatori
+        try:
+            from .services.revenue import RevenueService
+        except ImportError:
+            from services.revenue import RevenueService
         if noua_stare not in {'aprobata', 'respinsa'}:
             raise AdminOperationError("Starea cererii de retragere nu este validă.")
-        admin = self.db.query(Utilizatori).filter(Utilizatori.id == id_admin_procesare, Utilizatori.rol == 'admin').first()
+        admin = get_active_admin(self.db, id_admin_procesare)
         if not admin:
             raise AdminOperationError("Selectează un administrator valid pentru procesare.")
+        revenue_service = RevenueService(self.db)
+        now = revenue_service.now()
+        if revenue_service.expire_pending_requests(now):
+            commit_or_raise(self.db, 'Cererile expirate nu au putut fi actualizate.')
         cerere = self.db.query(CereriRetragere).filter(CereriRetragere.id == cerere_id).with_for_update().first()
         if not cerere:
             return None
         if cerere.stare != 'in_asteptare':
             raise AdminOperationError("Această cerere a fost deja procesată și nu mai poate fi modificată.")
+        if noua_stare == 'aprobata':
+            autor = self.db.query(Utilizatori).filter(
+                Utilizatori.id == cerere.id_autor,
+            ).with_for_update().first()
+            if not autor:
+                raise AdminOperationError('Autorul asociat cererii nu mai există.')
+            balance = revenue_service.get_balance(
+                cerere.id_autor, now, lock=True, exclude_request_id=cerere.id,
+            )
+            if cerere.suma > balance.disponibil_pentru_retragere:
+                raise AdminOperationError('Cererea depășește venitul disponibil al autorului.')
         cerere.stare = noua_stare
-        cerere.data_procesarii = datetime.datetime.now(datetime.UTC)
+        cerere.data_procesarii = now
         cerere.id_admin_procesare = admin.id
         cerere.observatii_procesare = observatii.strip() if observatii else None
         commit_or_raise(self.db, "Cererea de retragere nu a putut fi procesată.")
@@ -571,21 +545,24 @@ class RapoarteAccessor:
         return self.db.query(RapoarteContinut).filter(RapoarteContinut.id == rap_id).first()
 
     def get_admini(self):
-        from models import Utilizatori
-        # Returnăm doar utilizatorii care au rolul de 'admin' pentru a-i asocia ca rezolvitori
-        return self.db.query(Utilizatori).filter(Utilizatori.rol == 'admin').all()
+        return list_active_admins(self.db)
 
     def rezolva_raport(self, rap_id: int, stare: str, id_admin_rezolvare: int):
-        from models import Utilizatori
-        admin = self.db.query(Utilizatori).filter(Utilizatori.id == id_admin_rezolvare, Utilizatori.rol == 'admin').first()
+        from models import RapoarteContinut, Utilizatori
+        if stare not in {'rezolvat', 'respins'}:
+            raise AdminOperationError('Starea de soluționare a raportului nu este validă.')
+        admin = get_active_admin(self.db, id_admin_rezolvare)
         if not admin:
             raise AdminOperationError("Selectează un administrator valid pentru soluționare.")
-        raport = self.get_raport_by_id(rap_id)
+        raport = self.db.query(RapoarteContinut).filter(
+            RapoarteContinut.id == rap_id,
+        ).with_for_update().first()
         if raport:
             if raport.stare != 'deschis':
                 raise AdminOperationError("Acest raport a fost deja închis.")
             raport.stare = stare
             raport.id_admin_rezolvare = id_admin_rezolvare
+            raport.data_rezolvarii = datetime.datetime.now(datetime.UTC)
             commit_or_raise(self.db, "Raportul nu a putut fi actualizat.")
             self.db.refresh(raport)
         return raport
@@ -600,13 +577,19 @@ class NotificariAccessor:
 
     def get_utilizatori(self):
         from models import Utilizatori
-        return self.db.query(Utilizatori).order_by(Utilizatori.nume_utilizator).all()
+        return self.db.query(Utilizatori).filter(
+            Utilizatori.este_sters.is_(False),
+        ).order_by(Utilizatori.nume_utilizator).all()
 
     def add_notificare(self, id_utilizator: int, titlu: str, mesaj: str):
-        from models import Notificari
+        from models import Notificari, Utilizatori
+        if not self.db.query(Utilizatori).filter(
+            Utilizatori.id == id_utilizator, Utilizatori.este_sters.is_(False),
+        ).first():
+            raise AdminOperationError('Utilizatorul selectat nu mai este activ.')
         noua_notificare = Notificari(id_utilizator=id_utilizator, titlu=titlu, mesaj=mesaj)
         self.db.add(noua_notificare)
-        self.db.commit()
+        commit_or_raise(self.db, 'Notificarea nu a putut fi salvată.')
         return noua_notificare
 
 class AnaliticeAccessor:

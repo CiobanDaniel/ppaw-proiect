@@ -10,10 +10,12 @@ try:
     from .access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, set_access_cookie
     from .api_dependencies import get_db
     from .catalog_service import CapitolBlocatError, CatalogPublicService
+    from .models import ImaginiCapitol
 except ImportError:
     from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, set_access_cookie
     from api_dependencies import get_db
     from catalog_service import CapitolBlocatError, CatalogPublicService
+    from models import ImaginiCapitol
 
 
 public_catalog_router = APIRouter(prefix='/api/v1', tags=['Catalog public'])
@@ -37,11 +39,19 @@ class CarteCatalogSchema(BaseModel):
     capitole: list[CapitolCatalogSchema] = []
 
 
+class ImagineCapitolSchema(BaseModel):
+    id: int
+    pozitie: int
+    text_alternativ: str
+
+
 class CapitolCitireSchema(BaseModel):
     id: int
     titlu: str
     numar_capitol: int
     continut: str
+    format_continut: str
+    imagini: list[ImagineCapitolSchema]
 
 
 def serialize_carte(carte, include_capitole: bool = False) -> CarteCatalogSchema:
@@ -56,7 +66,10 @@ def serialize_carte(carte, include_capitole: bool = False) -> CarteCatalogSchema
                 cost_puncte=capitol.cost_puncte or 0,
             )
             for capitol in sorted(
-                (capitol for capitol in carte.capitole if capitol.stare == 'publicat'),
+                (
+                    capitol for capitol in carte.capitole
+                    if capitol.stare == 'publicat' and not capitol.este_sters
+                ),
                 key=lambda capitol: capitol.numar_capitol,
             )
         ]
@@ -107,9 +120,15 @@ def citeste_capitol_gratuit(
         raise HTTPException(status_code=404, detail='Capitolul publicat nu a fost găsit.')
     sesiune = asigura_sesiune(request, response, db)
     service.inregistreaza_vizualizare(capitol, sesiune)
+    images = db.query(ImaginiCapitol).filter(
+        ImaginiCapitol.id_capitol == capitol.id,
+    ).order_by(ImaginiCapitol.pozitie).all()
     return CapitolCitireSchema(
         id=capitol.id,
         titlu=capitol.titlu,
         numar_capitol=capitol.numar_capitol,
         continut=capitol.continut,
+        format_continut=capitol.format_continut,
+        imagini=[ImagineCapitolSchema(id=image.id, pozitie=image.pozitie,
+                                      text_alternativ=image.text_alternativ) for image in images],
     )

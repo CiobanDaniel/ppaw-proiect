@@ -10,21 +10,35 @@ from sqlalchemy.exc import IntegrityError
 
 try:  # Compatibil cu `uvicorn backend.main:app` și `uvicorn main:app` din backend.
     from .access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, clear_access_cookie, set_access_cookie
+    from .account_router import router as account_router
     from .admin.common import AdminOperationError, AdminValidationError, return_to_form, templates
     from .admin.router import admin_router
     from .api_router import api_router
+    from .authorization import get_active_admin
     from .authentication import authenticate_admin
     from .config import ADMIN_LEGACY_PREFIXES, ADMIN_PREFIX, FRONTEND_DIST_DIR
+    from .creator_router import router as creator_router
+    from .chapter_images import router as chapter_images_router
+    from .book_revisions_router import router as book_revisions_router
+    from .revision_images import router as revision_images_router
+    from .studio_chapters_router import router as studio_chapters_router
     from .crud import SessionLocal
     from .models import Utilizatori
     from .public_catalog_router import public_catalog_router
 except ImportError:
     from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, clear_access_cookie, set_access_cookie
+    from account_router import router as account_router
     from admin.common import AdminOperationError, AdminValidationError, return_to_form, templates
     from admin.router import admin_router
     from api_router import api_router
+    from authorization import get_active_admin
     from authentication import authenticate_admin
     from config import ADMIN_LEGACY_PREFIXES, ADMIN_PREFIX, FRONTEND_DIST_DIR
+    from creator_router import router as creator_router
+    from chapter_images import router as chapter_images_router
+    from book_revisions_router import router as book_revisions_router
+    from revision_images import router as revision_images_router
+    from studio_chapters_router import router as studio_chapters_router
     from crud import SessionLocal
     from models import Utilizatori
     from public_catalog_router import public_catalog_router
@@ -32,6 +46,12 @@ except ImportError:
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(api_router)
+app.include_router(account_router)
+app.include_router(creator_router)
+app.include_router(chapter_images_router)
+app.include_router(book_revisions_router)
+app.include_router(revision_images_router)
+app.include_router(studio_chapters_router)
 app.include_router(public_catalog_router)
 app.include_router(admin_router)
 
@@ -53,6 +73,8 @@ async def admin_validation_error(request: Request, exc: AdminValidationError):
 
 @app.exception_handler(AdminOperationError)
 async def admin_operation_error(request: Request, exc: AdminOperationError):
+    if is_api_request(request):
+        return JSONResponse({'detail': str(exc)}, status_code=409)
     return return_to_form(request, 'error', str(exc))
 
 
@@ -94,9 +116,7 @@ async def protect_admin_area(request: Request, call_next):
     db = SessionLocal()
     try:
         session = AccessSessionService(db).get_active_session(request.cookies.get(ACCESS_COOKIE_NAME))
-        administrator = db.query(Utilizatori).filter(
-            Utilizatori.id == session.id_utilizator, Utilizatori.rol == 'admin'
-        ).first() if session and session.id_utilizator else None
+        administrator = get_active_admin(db, session.id_utilizator) if session and session.id_utilizator else None
         if not administrator:
             destination = f'{ADMIN_PREFIX}{path[len(ADMIN_PREFIX):]}'
             return RedirectResponse(f'{ADMIN_PREFIX}/login?{urlencode({"next": destination})}', status_code=303)
@@ -106,6 +126,7 @@ async def protect_admin_area(request: Request, call_next):
     request.scope['path'] = path[len(ADMIN_PREFIX):] or '/'
     request.scope['raw_path'] = request.scope['path'].encode('utf-8')
     request.state.is_admin_route = True
+    request.state.admin_user_id = administrator.id
     return await call_next(request)
 
 
@@ -121,13 +142,11 @@ def admin_login_post(request: Request, identificator: str = Form(...), parola: s
         administrator = authenticate_admin(db, identificator, parola)
         if not administrator:
             return RedirectResponse(f'{ADMIN_PREFIX}/login?error=Date+de+autentificare+invalide.', status_code=303)
-        result = AccessSessionService(db).get_or_create_guest_session(request.cookies.get(ACCESS_COOKIE_NAME))
-        AccessSessionService(db).associate_user(result.session, administrator.id)
+        token = AccessSessionService(db).authenticate_session(request.cookies.get(ACCESS_COOKIE_NAME), administrator.id)
     finally:
         db.close()
     response = RedirectResponse(safe_admin_next(next), status_code=303)
-    if result.token_to_set:
-        set_access_cookie(response, result.token_to_set)
+    set_access_cookie(response, token)
     return response
 
 

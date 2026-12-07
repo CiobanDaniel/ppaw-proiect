@@ -7,6 +7,9 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         body { background: #f5f7fb; }
+        html[data-theme="dark"] body { background: #16231f; color: #edf5f0; }
+        html[data-theme="dark"] main.container { background: #20332c !important; border-color: #3c574c !important; color: #edf5f0; }
+        html[data-theme="dark"] .table { --bs-table-bg: #20332c; --bs-table-color: #edf5f0; --bs-table-border-color: #3c574c; }
         .navbar-brand { font-weight: 700; letter-spacing: .01em; }
         .navbar .dropdown-menu { max-height: 70vh; overflow-y: auto; }
         main.container { min-height: 60vh; }
@@ -59,6 +62,7 @@
                             <li><a class="dropdown-item" href="/admin/evenimente">Evenimente</a></li>
                             <li><a class="dropdown-item" href="/admin/plati">Plăți</a></li>
                             <li><a class="dropdown-item" href="/admin/cereri-retragere">Retrageri</a></li>
+                            <li><a class="dropdown-item" href="/admin/autori/finante">Solduri autori</a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item" href="/admin/analitice/abonamente">Istoric abonamente</a></li>
                             <li><a class="dropdown-item" href="/admin/analitice/puncte">Flux puncte</a></li>
@@ -72,6 +76,7 @@
                             <li><a class="dropdown-item" href="/admin/docs">Documentație API</a></li>
                         </ul>
                     </li>
+                    <li class="nav-item"><button class="btn btn-sm btn-outline-light ms-lg-2" id="theme-toggle" type="button">Temă</button></li>
                     <li class="nav-item"><form method="post" action="/admin/logout"><button class="btn btn-sm btn-outline-light ms-lg-2" type="submit">Ieșire</button></form></li>
                 </ul>
             </div>
@@ -102,5 +107,18 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (() => {
+            const key = 'creator-hub-theme';
+            const apply = (theme) => {
+                document.documentElement.dataset.theme = theme;
+                document.documentElement.dataset.bsTheme = theme;
+                localStorage.setItem(key, theme);
+                document.getElementById('theme-toggle').textContent = theme === 'dark' ? 'Temă deschisă' : 'Temă închisă';
+            };
+            apply(localStorage.getItem(key) === 'dark' ? 'dark' : 'light');
+            document.getElementById('theme-toggle').addEventListener('click', () => apply(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+        })();
+    </script>
 </body>
 </html>

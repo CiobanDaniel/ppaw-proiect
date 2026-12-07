@@ -83,11 +83,41 @@ class AccessSessionService:
         self.db.refresh(session)
         return session
 
+    def authenticate_session(self, raw_token: str | None, user_id: int) -> str:
+        """Rotește tokenul la login, păstrând istoricul sesiunii guest."""
+        now = datetime.now(UTC)
+        session = None
+        if raw_token:
+            session = self.db.query(SesiuniAcces).filter(
+                SesiuniAcces.token_hash == self._hash_token(raw_token),
+            ).with_for_update().first()
+        if session and session.id_utilizator is not None:
+            session.revocata_la = now
+            session = None
+        if not session or not self._is_active(session, now):
+            session = SesiuniAcces(data_ultima_activitate=now)
+            self.db.add(session)
+        token = secrets.token_urlsafe(32)
+        session.token_hash = self._hash_token(token)
+        session.id_utilizator = user_id
+        session.data_ultima_activitate = now
+        session.expira_la = now + timedelta(days=GUEST_SESSION_DAYS)
+        self.db.commit()
+        return token
+
     def revoke_session(self, raw_token: str | None) -> None:
         session = self.get_active_session(raw_token)
         if session:
             session.revocata_la = datetime.now(UTC)
             self.db.commit()
+
+    def revoke_user_sessions(self, user_id: int) -> None:
+        """Revocă toate sesiunile încă valabile ale unui utilizator."""
+        now = datetime.now(UTC)
+        self.db.query(SesiuniAcces).filter(
+            SesiuniAcces.id_utilizator == user_id,
+            SesiuniAcces.revocata_la.is_(None),
+        ).update({SesiuniAcces.revocata_la: now}, synchronize_session=False)
 
 
 def set_access_cookie(response: Response, token: str) -> None:

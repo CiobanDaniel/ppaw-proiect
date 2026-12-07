@@ -12,13 +12,15 @@ import hashlib
 import hmac
 import os
 
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 try:
-    from .models import Utilizatori
+    from .authorization import ADMIN_ROLE
+    from .models import Utilizatori, UtilizatorRol
 except ImportError:
-    from models import Utilizatori
+    from authorization import ADMIN_ROLE
+    from models import Utilizatori, UtilizatorRol
 
 
 _SCRYPT_N = 2**14
@@ -59,15 +61,26 @@ def verify_password(password: str, encoded_password: str) -> bool:
 
 
 def authenticate_admin(db: Session, identifier: str, password: str) -> Utilizatori | None:
-    identifier = identifier.strip()
-    admin = db.query(Utilizatori).filter(
-        Utilizatori.rol == 'admin',
-        Utilizatori.este_sters.is_(False),
-        or_(Utilizatori.nume_utilizator == identifier, Utilizatori.email == identifier),
-    ).first()
-    if not admin or not verify_password(password, admin.parola_hash):
+    user = authenticate_user(db, identifier, password)
+    if not user:
         return None
-    admin.data_ultimei_logari = date.today()
-    db.commit()
-    db.refresh(admin)
+    admin = db.query(Utilizatori).join(UtilizatorRol).filter(
+        Utilizatori.id == user.id, UtilizatorRol.cod_rol == ADMIN_ROLE,
+    ).first()
     return admin
+
+
+def authenticate_user(db: Session, identifier: str, password: str) -> Utilizatori | None:
+    identifier = identifier.strip().lower()
+    users = db.query(Utilizatori).filter(
+        Utilizatori.este_sters.is_(False),
+        Utilizatori.stare_cont == 'activ',
+        or_(func.lower(Utilizatori.nume_utilizator) == identifier, func.lower(Utilizatori.email) == identifier),
+    ).limit(2).all()
+    if len(users) != 1 or not verify_password(password, users[0].parola_hash):
+        return None
+    user = users[0]
+    user.data_ultimei_logari = date.today()
+    db.commit()
+    db.refresh(user)
+    return user

@@ -2,7 +2,7 @@ from typing import Optional
 import datetime
 import decimal
 
-from sqlalchemy import Boolean, CheckConstraint, Column, Date, DateTime, ForeignKeyConstraint, Index, Integer, Numeric, PrimaryKeyConstraint, String, Table, Text, UniqueConstraint, text
+from sqlalchemy import Boolean, CheckConstraint, Column, Date, DateTime, ForeignKeyConstraint, Index, Integer, JSON, LargeBinary, Numeric, PrimaryKeyConstraint, String, Table, Text, UniqueConstraint, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 class Base(DeclarativeBase):
@@ -13,6 +13,7 @@ class Categorii(Base):
     __tablename__ = 'categorii'
     __table_args__ = (
         PrimaryKeyConstraint('id', name='categorii_pkey'),
+        Index('uq_categorii_nume', text('lower(nume)'), unique=True),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -26,6 +27,7 @@ class EvenimentePromotionale(Base):
     __tablename__ = 'evenimente_promotionale'
     __table_args__ = (
         CheckConstraint('recompensa_puncte >= 0', name='evenimente_recompensa_pozitiva_check'),
+        CheckConstraint('data_sfarsit > data_inceput', name='evenimente_interval_valid_check'),
         PrimaryKeyConstraint('id', name='evenimente_promotionale_pkey'),
     )
 
@@ -58,6 +60,7 @@ class SetariPlatforma(Base):
     __tablename__ = 'setari_platforma'
     __table_args__ = (
         PrimaryKeyConstraint('id', name='setari_platforma_pkey'),
+        Index('uq_setari_platforma_nume', text('lower(nume_setare)'), unique=True),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -66,14 +69,67 @@ class SetariPlatforma(Base):
     data_actualizarii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), server_default=text('CURRENT_TIMESTAMP'))
 
 
+class Roluri(Base):
+    __tablename__ = 'roluri'
+
+    cod: Mapped[str] = mapped_column(String(50), primary_key=True)
+    descriere: Mapped[Optional[str]] = mapped_column(String(255))
+
+    asignari: Mapped[list['UtilizatorRol']] = relationship('UtilizatorRol', back_populates='rol')
+
+
+class UtilizatorRol(Base):
+    __tablename__ = 'utilizator_roluri'
+    __table_args__ = (
+        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='CASCADE', name='utilizator_roluri_id_utilizator_fkey'),
+        ForeignKeyConstraint(['cod_rol'], ['roluri.cod'], ondelete='RESTRICT', name='utilizator_roluri_cod_rol_fkey'),
+        PrimaryKeyConstraint('id_utilizator', 'cod_rol', name='utilizator_roluri_pkey'),
+    )
+
+    id_utilizator: Mapped[int] = mapped_column(Integer, primary_key=True)
+    cod_rol: Mapped[str] = mapped_column(String(50), primary_key=True)
+    data_acordarii: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
+
+    utilizator: Mapped['Utilizatori'] = relationship('Utilizatori', back_populates='roluri_asignate')
+    rol: Mapped['Roluri'] = relationship('Roluri', back_populates='asignari')
+
+
+class ProfilAutor(Base):
+    __tablename__ = 'profiluri_autori'
+    __table_args__ = (
+        CheckConstraint("stare_creator IN ('neactiv', 'nevalidat', 'activ', 'suspendat')", name='profiluri_autori_stare_creator_check'),
+        CheckConstraint("stare_verificare_retragere IN ('neinceputa', 'in_verificare', 'verificat', 'respins', 'suspendat')", name='profiluri_autori_verificare_retragere_check'),
+        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='CASCADE', name='profiluri_autori_id_utilizator_fkey'),
+        ForeignKeyConstraint(['id_admin_verificare'], ['utilizatori.id'], ondelete='SET NULL', name='profiluri_autori_id_admin_verificare_fkey'),
+        PrimaryKeyConstraint('id_utilizator', name='profiluri_autori_pkey'),
+    )
+
+    id_utilizator: Mapped[int] = mapped_column(Integer, primary_key=True)
+    stare_creator: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'neactiv'"))
+    stare_verificare_retragere: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'neinceputa'"))
+    data_activarii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
+    ultima_publicare_la: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
+    data_solicitarii_verificarii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
+    id_admin_verificare: Mapped[Optional[int]] = mapped_column(Integer)
+    verificat_la: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
+    suspendat_la: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
+    observatii_verificare: Mapped[Optional[str]] = mapped_column(Text)
+
+    utilizator: Mapped['Utilizatori'] = relationship(
+        'Utilizatori', foreign_keys=[id_utilizator], back_populates='profil_autor', uselist=False,
+    )
+    admin_verificare: Mapped[Optional['Utilizatori']] = relationship('Utilizatori', foreign_keys=[id_admin_verificare])
+
+
 class Utilizatori(Base):
     __tablename__ = 'utilizatori'
     __table_args__ = (
         CheckConstraint("rol::text = ANY (ARRAY['cititor'::character varying, 'autor'::character varying, 'admin'::character varying]::text[])", name='utilizatori_rol_check'),
+        CheckConstraint('puncte >= 0', name='utilizatori_puncte_non_negative_check'),
         ForeignKeyConstraint(['id_nivel_curent'], ['nivele_abonament.id'], ondelete='SET NULL', name='utilizatori_id_nivel_curent_fkey'),
         PrimaryKeyConstraint('id', name='utilizatori_pkey'),
-        UniqueConstraint('email', name='utilizatori_email_key'),
-        UniqueConstraint('nume_utilizator', name='utilizatori_nume_utilizator_key')
+        Index('uq_utilizatori_email_activ', text('lower(email)'), unique=True, postgresql_where=text('NOT este_sters')),
+        Index('uq_utilizatori_nume_activ', text('lower(nume_utilizator)'), unique=True, postgresql_where=text('NOT este_sters')),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -81,6 +137,7 @@ class Utilizatori(Base):
     email: Mapped[str] = mapped_column(String(100), nullable=False)
     parola_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     url_avatar: Mapped[Optional[str]] = mapped_column(String(255))
+    # Câmp păstrat temporar pentru migrarea datelor vechi; noile drepturi folosesc utilizator_roluri/profiluri_autori.
     rol: Mapped[Optional[str]] = mapped_column(String(20), server_default=text("'cititor'::character varying"))
     stare_cont: Mapped[Optional[str]] = mapped_column(String(20), server_default=text("'activ'::character varying"))
     puncte: Mapped[Optional[int]] = mapped_column(Integer, server_default=text('0'))
@@ -114,13 +171,19 @@ class Utilizatori(Base):
     progres_lectura: Mapped[list['ProgresLectura']] = relationship('ProgresLectura', back_populates='utilizatori')
     vizualizari_capitole: Mapped[list['VizualizariCapitole']] = relationship('VizualizariCapitole', back_populates='utilizatori')
     sesiuni_acces: Mapped[list['SesiuniAcces']] = relationship('SesiuniAcces', back_populates='utilizatori')
+    roluri_asignate: Mapped[list['UtilizatorRol']] = relationship('UtilizatorRol', back_populates='utilizator')
+    profil_autor: Mapped[Optional['ProfilAutor']] = relationship(
+        'ProfilAutor', foreign_keys='[ProfilAutor.id_utilizator]', back_populates='utilizator', uselist=False,
+    )
 
 
 class Carti(Base):
     __tablename__ = 'carti'
     __table_args__ = (
         ForeignKeyConstraint(['id_autor'], ['utilizatori.id'], ondelete='CASCADE', name='carti_id_autor_fkey'),
-        PrimaryKeyConstraint('id', name='carti_pkey')
+        PrimaryKeyConstraint('id', name='carti_pkey'),
+        CheckConstraint("stare IN ('ciorna', 'publicat')", name='carti_stare_check'),
+        Index('uq_carti_autor_titlu_activ', 'id_autor', text('lower(titlu)'), unique=True, postgresql_where=text('NOT este_sters')),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -140,13 +203,44 @@ class Carti(Base):
     progres_lectura: Mapped[list['ProgresLectura']] = relationship('ProgresLectura', back_populates='carti')
 
 
+class RevizieCarte(Base):
+    __tablename__ = 'revizii_carti'
+    __table_args__ = (
+        ForeignKeyConstraint(['id_carte'], ['carti.id'], ondelete='CASCADE', name='revizii_carti_id_carte_fkey'),
+        PrimaryKeyConstraint('id_carte', name='revizii_carti_pkey'),
+    )
+
+    id_carte: Mapped[int] = mapped_column(Integer, primary_key=True)
+    versiune_baza: Mapped[dict] = mapped_column(JSON, nullable=False)
+    continut_schita: Mapped[dict] = mapped_column(JSON, nullable=False)
+    data_actualizarii: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
+
+
+class ImagineRevizie(Base):
+    __tablename__ = 'imagini_revizii'
+    __table_args__ = (
+        ForeignKeyConstraint(['id_carte'], ['revizii_carti.id_carte'], ondelete='CASCADE', name='imagini_revizii_id_carte_fkey'),
+        PrimaryKeyConstraint('id', name='imagini_revizii_pkey'),
+        CheckConstraint("tip_mime IN ('image/png', 'image/jpeg', 'image/webp')", name='imagini_revizii_mime_check'),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id_carte: Mapped[int] = mapped_column(Integer, nullable=False)
+    capitol_cheie: Mapped[str] = mapped_column(String(50), nullable=False)
+    tip_mime: Mapped[str] = mapped_column(String(20), nullable=False)
+    date: Mapped[bytes] = mapped_column(LargeBinary, nullable=False, deferred=True)
+    text_alternativ: Mapped[str] = mapped_column(String(250), nullable=False, server_default=text("''"))
+
+
 class CereriRetragere(Base):
     __tablename__ = 'cereri_retragere'
     __table_args__ = (
-        CheckConstraint('suma >= 0', name='cereri_retragere_suma_pozitiva_check'),
-        ForeignKeyConstraint(['id_autor'], ['utilizatori.id'], ondelete='CASCADE', name='cereri_retragere_id_autor_fkey'),
+        CheckConstraint('suma > 0', name='cereri_retragere_suma_pozitiva_check'),
+        CheckConstraint("stare IN ('in_asteptare', 'aprobata', 'respinsa', 'expirata')", name='cereri_retragere_stare_check'),
+        ForeignKeyConstraint(['id_autor'], ['utilizatori.id'], ondelete='SET NULL', name='cereri_retragere_id_autor_fkey'),
         ForeignKeyConstraint(['id_admin_procesare'], ['utilizatori.id'], ondelete='SET NULL', name='cereri_retragere_id_admin_procesare_fkey'),
-        PrimaryKeyConstraint('id', name='cereri_retragere_pkey')
+        PrimaryKeyConstraint('id', name='cereri_retragere_pkey'),
+        Index('ix_cereri_retragere_autor_rezervare', 'id_autor', 'stare', 'expira_la'),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -154,6 +248,9 @@ class CereriRetragere(Base):
     id_autor: Mapped[Optional[int]] = mapped_column(Integer)
     stare: Mapped[Optional[str]] = mapped_column(String(20), server_default=text("'in_asteptare'::character varying"))
     data_crearii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), server_default=text('CURRENT_TIMESTAMP'))
+    expira_la: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, server_default=text("CURRENT_TIMESTAMP + INTERVAL '7 days'"),
+    )
     data_procesarii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
     id_admin_procesare: Mapped[Optional[int]] = mapped_column(Integer)
     observatii_procesare: Mapped[Optional[str]] = mapped_column(Text)
@@ -183,7 +280,8 @@ class Plati(Base):
     __tablename__ = 'plati'
     __table_args__ = (
         CheckConstraint('suma_reala >= 0', name='plati_suma_pozitiva_check'),
-        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='CASCADE', name='plati_id_utilizator_fkey'),
+        CheckConstraint("stare IN ('finalizat', 'rambursat')", name='plati_stare_check'),
+        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='SET NULL', name='plati_id_utilizator_fkey'),
         ForeignKeyConstraint(['id_admin_rambursare'], ['utilizatori.id'], ondelete='SET NULL', name='plati_id_admin_rambursare_fkey'),
         PrimaryKeyConstraint('id', name='plati_pkey')
     )
@@ -209,7 +307,8 @@ class RapoarteContinut(Base):
     __tablename__ = 'rapoarte_continut'
     __table_args__ = (
         ForeignKeyConstraint(['id_admin_rezolvare'], ['utilizatori.id'], ondelete='SET NULL', name='rapoarte_continut_id_admin_rezolvare_fkey'),
-        ForeignKeyConstraint(['id_raportor'], ['utilizatori.id'], ondelete='CASCADE', name='rapoarte_continut_id_raportor_fkey'),
+        CheckConstraint("stare IN ('deschis', 'rezolvat', 'respins')", name='rapoarte_continut_stare_check'),
+        ForeignKeyConstraint(['id_raportor'], ['utilizatori.id'], ondelete='SET NULL', name='rapoarte_continut_id_raportor_fkey'),
         PrimaryKeyConstraint('id', name='rapoarte_continut_pkey')
     )
 
@@ -221,6 +320,7 @@ class RapoarteContinut(Base):
     stare: Mapped[Optional[str]] = mapped_column(String(20), server_default=text("'deschis'::character varying"))
     id_admin_rezolvare: Mapped[Optional[int]] = mapped_column(Integer)
     data_crearii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), server_default=text('CURRENT_TIMESTAMP'))
+    data_rezolvarii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
 
     utilizatori: Mapped[Optional['Utilizatori']] = relationship('Utilizatori', foreign_keys=[id_admin_rezolvare], back_populates='rapoarte_continut_id_admin_rezolvare')
     utilizatori_: Mapped[Optional['Utilizatori']] = relationship('Utilizatori', foreign_keys=[id_raportor], back_populates='rapoarte_continut_id_raportor')
@@ -229,7 +329,7 @@ class RapoarteContinut(Base):
 class TranzactiiPuncte(Base):
     __tablename__ = 'tranzactii_puncte'
     __table_args__ = (
-        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='CASCADE', name='tranzactii_puncte_id_utilizator_fkey'),
+        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='SET NULL', name='tranzactii_puncte_id_utilizator_fkey'),
         PrimaryKeyConstraint('id', name='tranzactii_puncte_pkey')
     )
 
@@ -282,15 +382,19 @@ class Capitole(Base):
     __table_args__ = (
         CheckConstraint('numar_capitol >= 1', name='capitole_numar_pozitiv_check'),
         CheckConstraint('cost_puncte >= 0', name='capitole_cost_pozitiv_check'),
+        CheckConstraint("stare IN ('ciorna', 'publicat')", name='capitole_stare_check'),
+        CheckConstraint("format_continut IN ('text', 'markdown')", name='capitole_format_continut_check'),
         ForeignKeyConstraint(['id_carte'], ['carti.id'], ondelete='CASCADE', name='capitole_id_carte_fkey'),
         PrimaryKeyConstraint('id', name='capitole_pkey'),
-        UniqueConstraint('id_carte', 'numar_capitol', name='unique_book_chapter')
+        Index('uq_capitole_carte_numar_activ', 'id_carte', 'numar_capitol', unique=True, postgresql_where=text('NOT este_sters')),
+        Index('uq_capitole_carte_titlu_activ', 'id_carte', text('lower(titlu)'), unique=True, postgresql_where=text('NOT este_sters')),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     numar_capitol: Mapped[int] = mapped_column(Integer, nullable=False)
     titlu: Mapped[str] = mapped_column(String(150), nullable=False)
     continut: Mapped[str] = mapped_column(Text, nullable=False)
+    format_continut: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'text'"))
     id_carte: Mapped[Optional[int]] = mapped_column(Integer)
     este_gratuit: Mapped[Optional[bool]] = mapped_column(Boolean, server_default=text('false'))
     cost_puncte: Mapped[Optional[int]] = mapped_column(Integer, server_default=text('0'))
@@ -315,13 +419,34 @@ t_categorii_carti = Table(
 )
 
 
+class ImaginiCapitol(Base):
+    __tablename__ = 'imagini_capitol'
+    __table_args__ = (
+        ForeignKeyConstraint(['id_capitol'], ['capitole.id'], ondelete='CASCADE', name='imagini_capitol_id_capitol_fkey'),
+        PrimaryKeyConstraint('id', name='imagini_capitol_pkey'),
+        UniqueConstraint('id_capitol', 'pozitie', name='imagini_capitol_pozitie_key'),
+        CheckConstraint('pozitie > 0', name='imagini_capitol_pozitie_check'),
+        CheckConstraint("tip_mime IN ('image/png', 'image/jpeg', 'image/webp')", name='imagini_capitol_mime_check'),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id_capitol: Mapped[int] = mapped_column(Integer, nullable=False)
+    pozitie: Mapped[int] = mapped_column(Integer, nullable=False)
+    tip_mime: Mapped[str] = mapped_column(String(20), nullable=False)
+    date: Mapped[bytes] = mapped_column(LargeBinary, nullable=False, deferred=True)
+    text_alternativ: Mapped[str] = mapped_column(String(250), nullable=False, server_default=text("''"))
+
+
 class IstoricAbonamente(Base):
     __tablename__ = 'istoric_abonamente'
     __table_args__ = (
-        ForeignKeyConstraint(['id_nivel'], ['nivele_abonament.id'], ondelete='CASCADE', name='istoric_abonamente_id_nivel_fkey'),
+        ForeignKeyConstraint(['id_nivel'], ['nivele_abonament.id'], ondelete='SET NULL', name='istoric_abonamente_id_nivel_fkey'),
+        CheckConstraint('data_sfarsit > data_inceput', name='istoric_abonamente_interval_valid_check'),
+        CheckConstraint("stare IN ('activ', 'anulat', 'expirat')", name='istoric_abonamente_stare_check'),
         ForeignKeyConstraint(['id_plata'], ['plati.id'], ondelete='SET NULL', name='istoric_abonamente_id_plata_fkey'),
-        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='CASCADE', name='istoric_abonamente_id_utilizator_fkey'),
-        PrimaryKeyConstraint('id', name='istoric_abonamente_pkey')
+        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='SET NULL', name='istoric_abonamente_id_utilizator_fkey'),
+        PrimaryKeyConstraint('id', name='istoric_abonamente_pkey'),
+        Index('uq_istoric_abonamente_utilizator_activ', 'id_utilizator', unique=True, postgresql_where=text("stare = 'activ'")),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -353,6 +478,7 @@ class Recenzii(Base):
     nota: Mapped[Optional[int]] = mapped_column(Integer)
     text_comentariu: Mapped[Optional[str]] = mapped_column(Text)
     data_crearii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), server_default=text('CURRENT_TIMESTAMP'))
+    este_sters: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
 
     carti: Mapped[Optional['Carti']] = relationship('Carti', back_populates='recenzii')
     utilizatori: Mapped[Optional['Utilizatori']] = relationship('Utilizatori', back_populates='recenzii')
@@ -361,9 +487,12 @@ class Recenzii(Base):
 class VenituriAutori(Base):
     __tablename__ = 'venituri_autori'
     __table_args__ = (
-        ForeignKeyConstraint(['id_autor'], ['utilizatori.id'], ondelete='CASCADE', name='venituri_autori_id_autor_fkey'),
+        CheckConstraint('suma_castigata >= 0', name='venituri_autori_suma_non_negativa_check'),
+        CheckConstraint('comision_platforma >= 0', name='venituri_autori_comision_non_negativ_check'),
+        ForeignKeyConstraint(['id_autor'], ['utilizatori.id'], ondelete='SET NULL', name='venituri_autori_id_autor_fkey'),
         ForeignKeyConstraint(['id_plata_sursa'], ['plati.id'], ondelete='SET NULL', name='venituri_autori_id_plata_sursa_fkey'),
-        PrimaryKeyConstraint('id', name='venituri_autori_pkey')
+        PrimaryKeyConstraint('id', name='venituri_autori_pkey'),
+        Index('ix_venituri_autori_disponibilitate', 'id_autor', 'este_anulat', 'devine_disponibil_la'),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -372,6 +501,11 @@ class VenituriAutori(Base):
     id_autor: Mapped[Optional[int]] = mapped_column(Integer)
     id_plata_sursa: Mapped[Optional[int]] = mapped_column(Integer)
     data_crearii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), server_default=text('CURRENT_TIMESTAMP'))
+    devine_disponibil_la: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, server_default=text("CURRENT_TIMESTAMP + INTERVAL '30 days'"),
+    )
+    este_anulat: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
+    data_anularii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True))
 
     utilizatori: Mapped[Optional['Utilizatori']] = relationship('Utilizatori', back_populates='venituri_autori')
     plati: Mapped[Optional['Plati']] = relationship('Plati', back_populates='venituri_autori')
@@ -390,6 +524,7 @@ class Comentarii(Base):
     id_capitol: Mapped[Optional[int]] = mapped_column(Integer)
     id_utilizator: Mapped[Optional[int]] = mapped_column(Integer)
     data_crearii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), server_default=text('CURRENT_TIMESTAMP'))
+    este_sters: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
 
     capitole: Mapped[Optional['Capitole']] = relationship('Capitole', back_populates='comentarii')
     utilizatori: Mapped[Optional['Utilizatori']] = relationship('Utilizatori', back_populates='comentarii')

@@ -27,6 +27,8 @@
                     <span class="badge bg-warning text-dark">În așteptare</span>
                 {% elif c.stare == 'aprobata' %}
                     <span class="badge bg-success">Aprobată</span>
+                {% elif c.stare == 'expirata' %}
+                    <span class="badge bg-secondary">Expirată</span>
                 {% else %}
                     <span class="badge bg-danger">Respinsă</span>
                 {% endif %}

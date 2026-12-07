@@ -5,10 +5,16 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Form, Request
 
 from .common import (
-    AdminValidationError, VALID_BOOK_STATES, get_books_accessor, get_categories_accessor,
+    AdminValidationError, VALID_BOOK_STATES, get_books_accessor,
     get_chapters_accessor, get_or_404, redirect_with_feedback, require_choice,
     require_non_negative, require_present, templates,
 )
+try:
+    from ..service_dependencies import get_categories_service
+    from ..services.categories import CategoryService
+except ImportError:
+    from service_dependencies import get_categories_service
+    from services.categories import CategoryService
 
 
 router = APIRouter()
@@ -61,8 +67,8 @@ def books_delete_post(carte_id: int, accessor=Depends(get_books_accessor)):
 
 
 @router.get('/categorii')
-def categories_index(request: Request, accessor=Depends(get_categories_accessor)):
-    return templates.TemplateResponse(request, 'admin/categories/index.html', {'categorii': accessor.get_toate_categoriile()})
+def categories_index(request: Request, service: CategoryService = Depends(get_categories_service)):
+    return templates.TemplateResponse(request, 'admin/categories/index.html', {'categorii': service.get_all()})
 
 
 @router.get('/categorii/creare')
@@ -71,26 +77,26 @@ def categories_create_get(request: Request):
 
 
 @router.post('/categorii/creare')
-def categories_create_post(nume: str = Form(...), descriere: Optional[str] = Form(None), accessor=Depends(get_categories_accessor)):
-    accessor.add_categorie(require_present(nume, 'Numele categoriei'), descriere)
+def categories_create_post(nume: str = Form(...), descriere: Optional[str] = Form(None), service: CategoryService = Depends(get_categories_service)):
+    service.create(require_present(nume, 'Numele categoriei'), descriere)
     return redirect_with_feedback('/categorii', 'success', 'Categoria a fost creată.')
 
 
 @router.get('/categorii/editare/{cat_id}')
-def categories_edit_get(request: Request, cat_id: int, accessor=Depends(get_categories_accessor)):
-    categorie = get_or_404(accessor.get_categorie_by_id(cat_id), 'Categoria')
+def categories_edit_get(request: Request, cat_id: int, service: CategoryService = Depends(get_categories_service)):
+    categorie = get_or_404(service.get_by_id(cat_id), 'Categoria')
     return templates.TemplateResponse(request, 'admin/categories/edit.html', {'categorie': categorie})
 
 
 @router.post('/categorii/editare/{cat_id}')
-def categories_edit_post(cat_id: int, nume: str = Form(...), descriere: Optional[str] = Form(None), accessor=Depends(get_categories_accessor)):
-    get_or_404(accessor.update_categorie(cat_id, require_present(nume, 'Numele categoriei'), descriere), 'Categoria')
+def categories_edit_post(cat_id: int, nume: str = Form(...), descriere: Optional[str] = Form(None), service: CategoryService = Depends(get_categories_service)):
+    get_or_404(service.update(cat_id, require_present(nume, 'Numele categoriei'), descriere), 'Categoria')
     return redirect_with_feedback('/categorii', 'success', 'Categoria a fost actualizată.')
 
 
 @router.post('/categorii/stergere/{cat_id}')
-def categories_delete_post(cat_id: int, accessor=Depends(get_categories_accessor)):
-    get_or_404(accessor.hard_delete(cat_id), 'Categoria')
+def categories_delete_post(cat_id: int, service: CategoryService = Depends(get_categories_service)):
+    get_or_404(service.delete(cat_id), 'Categoria')
     return redirect_with_feedback('/categorii', 'success', 'Categoria a fost ștearsă definitiv.')
 
 

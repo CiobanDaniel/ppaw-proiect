@@ -1,7 +1,9 @@
 try:
-    from .crud import SessionLocal, UtilizatoriAccessor, CartiAccessor
+    from .crud import SessionLocal, CartiAccessor
+    from .user_accessors import UtilizatoriAccessor
 except ImportError:
-    from crud import SessionLocal, UtilizatoriAccessor, CartiAccessor
+    from crud import SessionLocal, CartiAccessor
+    from user_accessors import UtilizatoriAccessor
 
 def run_test():
     db = SessionLocal()
