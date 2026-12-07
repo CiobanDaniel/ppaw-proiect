@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import ChapterContent from '../ChapterContent'
+import EpubReader from '../EpubReader'
 import { messageFrom, requestJson } from '../api'
 
 export default function PublicCatalog({ language, t }) {
@@ -85,6 +86,20 @@ export default function PublicCatalog({ language, t }) {
     } catch (error) { setEroare(messageFrom(error)) }
   }
 
+  async function ramburseazaCapitol(capitol) {
+    if (!window.confirm(t('refundConfirm'))) return
+    setEroare('')
+    try {
+      const response = await fetch(`/api/v1/capitole/${capitol.id}/rambursare`, {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}',
+      })
+      const data = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : t('refundError'))
+      window.dispatchEvent(new CustomEvent('creatorhub:points', { detail: data.puncte }))
+      setLibraryMessage(t('refundDone'))
+    } catch (error) { setEroare(messageFrom(error)) }
+  }
+
   if (capitolCitit) {
     return (
       <main className="reader-shell">
@@ -95,7 +110,7 @@ export default function PublicCatalog({ language, t }) {
           <ChapterContent content={capitolCitit.continut} format={capitolCitit.format_continut} images={capitolCitit.imagini || []} />
           {capitolCitit.are_ebook && <p><a href={`/api/ebookuri/capitol/${capitolCitit.id}?vizualizare=true`} target="_blank" rel="noopener noreferrer">{t('viewPdf')}</a> · <a href={`/api/ebookuri/capitol/${capitolCitit.id}`}>{t('downloadPdf')}</a></p>}
           {capitolCitit.are_video && <video controls preload="metadata" style={{ maxWidth: '100%' }} src={`/api/video/capitol/${capitolCitit.id}`} />}
-          {capitolCitit.are_epub && <p><a href={`/api/epub/capitol/${capitolCitit.id}`}>{t('downloadEpub')}</a></p>}
+          {capitolCitit.are_epub && <><p><a href={`/api/epub/capitol/${capitolCitit.id}`}>{t('downloadEpub')}</a></p><EpubReader chapterId={capitolCitit.id} t={t} /></>}
         </article>
       </main>
     )
@@ -125,7 +140,7 @@ export default function PublicCatalog({ language, t }) {
             <ol>{carteSelectata.capitole.map((capitol) => (
               <li key={capitol.id}>
                 <div><strong>{capitol.numar_capitol}. {capitol.titlu}</strong><small>{capitol.este_gratuit ? t('guest') : `${capitol.cost_puncte} ${t('points')}`}</small></div>
-                <div><button className="primary-button" onClick={() => citesteCapitol(capitol.id)}>{t('read')}</button>{!capitol.este_gratuit && <button type="button" onClick={() => deblocheazaCapitol(capitol)}>{t('unlock')}</button>}</div>
+                <div><button className="primary-button" onClick={() => citesteCapitol(capitol.id)}>{t('read')}</button>{!capitol.este_gratuit && <><button type="button" onClick={() => deblocheazaCapitol(capitol)}>{t('unlock')}</button><button type="button" onClick={() => ramburseazaCapitol(capitol)}>{t('refund')}</button></>}</div>
               </li>
             ))}</ol>
           )}

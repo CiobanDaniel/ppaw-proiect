@@ -21,6 +21,10 @@ export default function Account() {
   const [finance, setFinance] = useState(null)
   const [showStudio, setShowStudio] = useState(false)
   const [library, setLibrary] = useState(null)
+  const [packages, setPackages] = useState(null)
+  const [pendingPurchase, setPendingPurchase] = useState(null)
+  const [subscriptions, setSubscriptions] = useState(null)
+  const [pendingSubscription, setPendingSubscription] = useState(null)
 
   useEffect(() => {
     accountRequest('/me').then((data) => setUser(data.utilizator)).catch(() => setError('Sesiunea nu a putut fi verificată.'))
@@ -63,6 +67,10 @@ export default function Account() {
       setUser(null)
       setFinance(null)
     setLibrary(null)
+    setPackages(null)
+    setPendingPurchase(null)
+    setSubscriptions(null)
+    setPendingSubscription(null)
       setShowStudio(false)
       setMessage('Ai ieșit din cont.')
     } catch (err) {
@@ -78,6 +86,42 @@ export default function Account() {
   async function loadLibrary() {
     setError('')
     try { setLibrary(await accountRequest('/biblioteca')) } catch (err) { setError(err.message) }
+  }
+
+  async function loadPackages() {
+    setError('')
+    try { setPackages(await accountRequest('/puncte/pachete')) } catch (err) { setError(err.message) }
+  }
+
+  async function loadSubscriptions() {
+    setError('')
+    try { setSubscriptions(await accountRequest('/abonamente')) } catch (err) { setError(err.message) }
+  }
+
+  async function activateSubscription(level) {
+    if (!window.confirm(`Activezi abonamentul SIMULAT ${level.nume}, pentru 30 de zile, la ${level.pret_ron} RON și ${level.puncte} puncte? Nu se procesează bani reali.`)) return
+    setBusy(true); setError('')
+    const pending = pendingSubscription?.id === level.id ? pendingSubscription : { id: level.id, key: crypto.randomUUID() }
+    setPendingSubscription(pending)
+    try {
+      const result = await accountRequest('/abonamente/activare', { method: 'POST', body: JSON.stringify({ id_nivel: level.id, pret_ron: level.pret_ron, cheie: pending.key }) })
+      setUser((previous) => previous ? { ...previous, puncte: result.puncte } : previous)
+      setPendingSubscription(null); setMessage('Abonamentul simulat a fost înregistrat.')
+      await loadSubscriptions()
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+
+  async function buyPoints(points, price) {
+    if (!window.confirm(`Confirmi achiziția SIMULATĂ a ${points} puncte pentru ${price} RON? Nu se procesează bani reali.`)) return
+    setBusy(true); setError('')
+    const pending = pendingPurchase?.points === points ? pendingPurchase : { points, key: crypto.randomUUID() }
+    setPendingPurchase(pending)
+    try {
+      const result = await accountRequest('/puncte/achizitie', { method: 'POST', body: JSON.stringify({ puncte: points, cheie: pending.key }) })
+      setUser((previous) => previous ? { ...previous, puncte: result.puncte } : previous)
+      setPendingPurchase(null)
+      setMessage(result.stare === 'rambursat' ? 'Această comandă a fost rambursată anterior.' : 'Achiziția simulată a fost înregistrată.')
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
 
   async function removeLibraryBook(id) {
@@ -99,11 +143,26 @@ export default function Account() {
   }
 
   return <section className="account-bar" aria-label="Contul meu">
-    {user ? <div className="account-actions"><span>Salut, {user.nume_utilizator} · {user.puncte} puncte</span><button type="button" onClick={() => setShowStudio((open) => !open)}>Studioul meu</button><button type="button" onClick={loadLibrary}>Biblioteca mea</button><button type="button" onClick={loadFinance}>Veniturile mele</button>{user.este_admin && <a href="/admin">Administrare</a>}<button type="button" onClick={logout}>Ieșire</button></div> :
+    {user ? <div className="account-actions"><span>Salut, {user.nume_utilizator} · {user.puncte} puncte</span><button type="button" onClick={loadPackages}>Puncte simulate</button><button type="button" onClick={loadSubscriptions}>Abonamente</button><button type="button" onClick={() => setShowStudio((open) => !open)}>Studioul meu</button><button type="button" onClick={loadLibrary}>Biblioteca mea</button><button type="button" onClick={loadFinance}>Veniturile mele</button>{user.este_admin && <a href="/admin">Administrare</a>}<button type="button" onClick={logout}>Ieșire</button></div> :
       <div className="account-actions"><button type="button" onClick={() => { setMode('login'); setError('') }}>Autentificare</button><button type="button" onClick={() => { setMode('register'); setError('') }}>Creează cont</button></div>}
     {message && <p role="status">{message}</p>}
     {error && <p role="alert">{error}</p>}
     {user && showStudio && <CreatorStudio />}
+    {user && subscriptions && <section className="account-form" aria-label="Abonamente simulate">
+      <h2>Abonamente simulate</h2><p>Durată 30 de zile, fără reînnoire automată. Primești 10 puncte pentru fiecare RON simulat; accesul la capitolele cu plată se obține cu puncte. Nu se procesează bani reali.</p>
+      {subscriptions.activ && <p>Ai un abonament activ până la {new Date(subscriptions.activ.expira_la).toLocaleDateString()}.</p>}
+      {subscriptions.niveluri.length ? subscriptions.niveluri.map((level) => <p key={level.id}>{level.nume} · {level.pret_ron} RON · {level.puncte} puncte{' '}
+        <button type="button" disabled={busy || Boolean(subscriptions.activ) || (pendingSubscription && pendingSubscription.id !== level.id)} onClick={() => activateSubscription(level)}>Activează simulat</button></p>) : <p>Nu sunt abonamente disponibile.</p>}
+      {pendingSubscription && <p>Reîncearcă același abonament pentru a verifica rezultatul comenzii.</p>}
+      <button type="button" onClick={() => setSubscriptions(null)}>Închide</button>
+    </section>}
+    {user && packages && <section className="account-form" aria-label="Pachete simulate">
+      <h2>Pachete de puncte simulate</h2><p>Aceste achiziții sunt demonstrative și nu procesează bani reali.</p>
+      {packages.map((item) => <p key={item.puncte}>{item.puncte} puncte · {item.pret_ron} RON{' '}
+        <button type="button" disabled={busy || (pendingPurchase && pendingPurchase.points !== item.puncte)} onClick={() => buyPoints(item.puncte, item.pret_ron)}>Confirmă achiziția simulată</button></p>)}
+      {pendingPurchase && <p>Reîncearcă același pachet pentru a verifica rezultatul comenzii.</p>}
+      <button type="button" onClick={() => setPackages(null)}>Închide</button>
+    </section>}
     {user && library && <section className="account-form" aria-label="Biblioteca mea">
       <h2>Biblioteca mea</h2>
       {library.length ? <ul>{library.map((book) => <li key={book.id}>
