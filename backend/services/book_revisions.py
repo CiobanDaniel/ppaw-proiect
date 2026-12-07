@@ -97,6 +97,20 @@ class BookRevisions:
         self.db.commit()
         return revision.continut_schita
 
+    def reset(self, user_id, book_id, expected_version):
+        book = self._book(user_id, book_id)
+        if not book:
+            return None
+        revision = self.db.get(RevizieCarte, book.id, with_for_update=True)
+        if not revision or revision.continut_schita['versiune'] != expected_version:
+            raise AdminOperationError('Revizia s-a schimbat. Redeschide-o înainte de resetare.')
+        snapshot, _ = self._snapshot(book)
+        revision.versiune_baza = snapshot
+        revision.continut_schita = {**snapshot, 'versiune': expected_version + 1}
+        revision.data_actualizarii = datetime.now(UTC)
+        self.db.commit()
+        return revision.continut_schita
+
     def publish(self, user_id, book_id, expected_version):
         book = self._book(user_id, book_id)
         if not book:

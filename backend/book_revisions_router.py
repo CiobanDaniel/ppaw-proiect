@@ -62,3 +62,8 @@ def save_revision(book_id: int, payload: RevisionData, user: Utilizatori = Depen
 def publish_revision(book_id: int, payload: PublishData, user: Utilizatori = Depends(require_user), db: Session = Depends(get_db)):
     book = must_exist(BookRevisions(db).publish(user.id, book_id, payload.versiune))
     return {'id': book.id, 'titlu': book.titlu, 'descriere': book.descriere, 'stare': book.stare}
+
+
+@router.post('/{book_id}/revizie/resetare')
+def reset_revision(book_id: int, payload: PublishData, user: Utilizatori = Depends(require_user), db: Session = Depends(get_db)):
+    return must_exist(BookRevisions(db).reset(user.id, book_id, payload.versiune))

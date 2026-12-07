@@ -11,6 +11,7 @@ from backend.chapter_images import ImageOrder, reorder_images
 from backend.crud import DATABASE_URL
 from backend.models import ImaginiCapitol, Utilizatori
 from backend.services.creator_studio import CreatorStudio
+from backend.services.book_revisions import BookRevisions
 from backend.services.studio_chapters import StudioChapters
 
 
@@ -47,6 +48,16 @@ class PostgreSQLWorkflowTests(unittest.TestCase):
         published = studio.publish_draft(user.id, book.id)
         self.assertEqual(published.stare, 'publicat')
         self.assertEqual(self.db.execute(text('select stare from capitole where id = :id'), {'id': chapter.id}).scalar_one(), 'publicat')
+        revisions = BookRevisions(self.db)
+        revision = revisions.open(user.id, book.id)
+        draft = {'versiune': revision['versiune'], 'titlu': 'Titlu revizuit', 'descriere': 'Nou',
+                 'capitole': [{'id': chapter.id, 'titlu': 'Capitol revizuit', 'continut': 'Text revizuit', 'format_continut': 'text'}]}
+        saved = revisions.save(user.id, book.id, draft)
+        self.assertEqual(self.db.execute(text('select titlu from carti where id = :id'), {'id': book.id}).scalar_one(), 'Carte ' + marker)
+        self.assertEqual(self.db.execute(text('select continut from capitole where id = :id'), {'id': chapter.id}).scalar_one(), f'Text\n[imagine:{second.id}]')
+        revisions.publish(user.id, book.id, saved['versiune'])
+        self.assertEqual(self.db.execute(text('select titlu from carti where id = :id'), {'id': book.id}).scalar_one(), 'Titlu revizuit')
+        self.assertEqual(self.db.execute(text('select continut from capitole where id = :id'), {'id': chapter.id}).scalar_one(), 'Text revizuit')
 
 
 if __name__ == '__main__':
