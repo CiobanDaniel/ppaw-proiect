@@ -83,6 +83,25 @@ class AccessSessionService:
         self.db.refresh(session)
         return session
 
+    def authenticate_session(self, raw_token: str | None, user_id: int) -> str:
+        """Rotește tokenul la login, păstrând istoricul sesiunii guest."""
+        now = datetime.now(UTC)
+        session = None
+        if raw_token:
+            session = self.db.query(SesiuniAcces).filter(
+                SesiuniAcces.token_hash == self._hash_token(raw_token),
+            ).with_for_update().first()
+        if not session or not self._is_active(session, now):
+            session = SesiuniAcces(data_ultima_activitate=now)
+            self.db.add(session)
+        token = secrets.token_urlsafe(32)
+        session.token_hash = self._hash_token(token)
+        session.id_utilizator = user_id
+        session.data_ultima_activitate = now
+        session.expira_la = now + timedelta(days=GUEST_SESSION_DAYS)
+        self.db.commit()
+        return token
+
     def revoke_session(self, raw_token: str | None) -> None:
         session = self.get_active_session(raw_token)
         if session:

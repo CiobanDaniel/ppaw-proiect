@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 try:  # Compatibil cu `uvicorn backend.main:app` și `uvicorn main:app` din backend.
     from .access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, clear_access_cookie, set_access_cookie
+    from .account_router import router as account_router
     from .admin.common import AdminOperationError, AdminValidationError, return_to_form, templates
     from .admin.router import admin_router
     from .api_router import api_router
@@ -21,6 +22,7 @@ try:  # Compatibil cu `uvicorn backend.main:app` și `uvicorn main:app` din back
     from .public_catalog_router import public_catalog_router
 except ImportError:
     from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, clear_access_cookie, set_access_cookie
+    from account_router import router as account_router
     from admin.common import AdminOperationError, AdminValidationError, return_to_form, templates
     from admin.router import admin_router
     from api_router import api_router
@@ -34,6 +36,7 @@ except ImportError:
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(api_router)
+app.include_router(account_router)
 app.include_router(public_catalog_router)
 app.include_router(admin_router)
 
@@ -124,13 +127,11 @@ def admin_login_post(request: Request, identificator: str = Form(...), parola: s
         administrator = authenticate_admin(db, identificator, parola)
         if not administrator:
             return RedirectResponse(f'{ADMIN_PREFIX}/login?error=Date+de+autentificare+invalide.', status_code=303)
-        result = AccessSessionService(db).get_or_create_guest_session(request.cookies.get(ACCESS_COOKIE_NAME))
-        AccessSessionService(db).associate_user(result.session, administrator.id)
+        token = AccessSessionService(db).authenticate_session(request.cookies.get(ACCESS_COOKIE_NAME), administrator.id)
     finally:
         db.close()
     response = RedirectResponse(safe_admin_next(next), status_code=303)
-    if result.token_to_set:
-        set_access_cookie(response, result.token_to_set)
+    set_access_cookie(response, token)
     return response
 
 
