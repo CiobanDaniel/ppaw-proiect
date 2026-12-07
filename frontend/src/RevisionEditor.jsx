@@ -29,8 +29,16 @@ export default function RevisionEditor({ book, onClose, onPublished }) {
     setDirty(true)
   }
 
-  function changeChapter(id, name, value) {
-    setRevision((previous) => ({ ...previous, capitole: previous.capitole.map((chapter) => chapter.id === id ? { ...chapter, [name]: value } : chapter) }))
+  function changeChapter(key, name, value) {
+    setRevision((previous) => ({ ...previous, capitole: previous.capitole.map((chapter) => (chapter.id ?? chapter.cheie_noua) === key ? { ...chapter, [name]: value } : chapter) }))
+    setDirty(true)
+  }
+
+  function addChapter() {
+    setRevision((previous) => ({ ...previous, capitole: [...previous.capitole, {
+      id: null, cheie_noua: crypto.randomUUID(), numar: Math.max(0, ...previous.capitole.map((item) => item.numar || 0)) + 1,
+      titlu: '', continut: '', format_continut: 'markdown', imagini: [],
+    }] }))
     setDirty(true)
   }
 
@@ -39,7 +47,7 @@ export default function RevisionEditor({ book, onClose, onPublished }) {
     setBusy(true); setError(''); setMessage('')
     try {
       const payload = { versiune: revision.versiune, titlu: revision.titlu, descriere: revision.descriere,
-        capitole: revision.capitole.map(({ id, titlu, continut, format_continut }) => ({ id, titlu, continut, format_continut })) }
+        capitole: revision.capitole.map(({ id, cheie_noua, numar, titlu, continut, format_continut }) => ({ id, cheie_noua, numar, titlu, continut, format_continut })) }
       const saved = await request(book.id, '/salvare', payload)
       setRevision(saved); setDirty(false); setMessage('Revizia a fost salvată. Cititorii văd în continuare versiunea publicată.')
     } catch (err) { setError(err.message) } finally { setBusy(false) }
@@ -65,20 +73,23 @@ export default function RevisionEditor({ book, onClose, onPublished }) {
 
   return <section className="draft-editor" aria-label="Revizie carte publicată">
     <h3>Revizie privată</h3>
-    <p>Versiunea actuală rămâne vizibilă cititorilor până când publici revizia. În această etapă poți edita textul și titlurile capitolelor existente.</p>
+    <p>Versiunea actuală rămâne vizibilă cititorilor până când publici revizia. Capitolele noi sunt gratuite și devin publice odată cu revizia.</p>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     {!revision ? (!error && <p>Se încarcă revizia…</p>) : <>
       <form className="account-form" onSubmit={save}>
         <label>Titlul cărții<input value={revision.titlu} onChange={(event) => changeField('titlu', event.target.value)} maxLength="150" required /></label>
         <label>Descriere<textarea value={revision.descriere} onChange={(event) => changeField('descriere', event.target.value)} maxLength="5000" rows="3" /></label>
-        {revision.capitole.map((chapter) => <fieldset key={chapter.id}>
-          <legend>Capitolul {chapter.numar}</legend>
-          <label>Titlu<input value={chapter.titlu} onChange={(event) => changeChapter(chapter.id, 'titlu', event.target.value)} maxLength="150" required /></label>
-          <label>Format<select value={chapter.format_continut} onChange={(event) => changeChapter(chapter.id, 'format_continut', event.target.value)}><option value="text">Text simplu</option><option value="markdown">Text formatat</option></select></label>
-          <label>Text<textarea value={chapter.continut} onChange={(event) => changeChapter(chapter.id, 'continut', event.target.value)} maxLength="200000" rows="8" /></label>
+        {revision.capitole.map((chapter) => <fieldset key={chapter.id ?? chapter.cheie_noua}>
+          <legend>{chapter.id ? `Capitolul ${chapter.numar}` : 'Capitol nou'}</legend>
+          {!chapter.id && <label>Număr<input type="number" min="1" max="2147483647" value={chapter.numar} onChange={(event) => changeChapter(chapter.cheie_noua, 'numar', Number(event.target.value))} required /></label>}
+          <label>Titlu<input value={chapter.titlu} onChange={(event) => changeChapter(chapter.id ?? chapter.cheie_noua, 'titlu', event.target.value)} maxLength="150" required /></label>
+          <label>Format<select value={chapter.format_continut} onChange={(event) => changeChapter(chapter.id ?? chapter.cheie_noua, 'format_continut', event.target.value)}><option value="text">Text simplu</option><option value="markdown">Text formatat</option></select></label>
+          <label>Text<textarea value={chapter.continut} onChange={(event) => changeChapter(chapter.id ?? chapter.cheie_noua, 'continut', event.target.value)} maxLength="200000" rows="8" /></label>
           {chapter.imagini.length > 0 && <p>Referințe disponibile: {chapter.imagini.map((image) => `[imagine:${image.id}]`).join(' ')}</p>}
           <details><summary>Previzualizare</summary><ChapterContent content={chapter.continut} format={chapter.format_continut} images={chapter.imagini} /></details>
+          {!chapter.id && <button type="button" onClick={() => { setRevision((previous) => ({ ...previous, capitole: previous.capitole.filter((item) => item.cheie_noua !== chapter.cheie_noua) })); setDirty(true) }}>Elimină capitolul nou din revizie</button>}
         </fieldset>)}
+        <button type="button" onClick={addChapter}>Adaugă capitol în revizie</button>
         <button className="primary-button" disabled={busy}>Salvează revizia</button>
       </form>
       {dirty && <p>Salvează modificările înainte de publicare.</p>}
