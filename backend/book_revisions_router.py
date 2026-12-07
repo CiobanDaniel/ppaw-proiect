@@ -27,6 +27,7 @@ class ChapterRevision(BaseModel):
     id: int | None = Field(default=None, gt=0)
     cheie_noua: UUID | None = None
     numar: int | None = Field(default=None, ge=1, le=2147483647)
+    imagini_ids: list[int] | None = Field(default=None, max_length=30)
     titlu: str = Field(min_length=1, max_length=150)
     continut: str = Field(max_length=200000)
     format_continut: Literal['text', 'markdown']

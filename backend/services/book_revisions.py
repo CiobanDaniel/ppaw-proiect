@@ -88,19 +88,30 @@ class BookRevisions:
         if not title:
             raise AdminOperationError('Titlul cărții este obligatoriu.')
         updated_chapters = []
+        previous = {chapter['id']: chapter for chapter in revision.continut_schita['capitole'] if chapter.get('id') is not None}
         for item in incoming:
             original = existing[item['id']] if item.get('id') is not None else {
                 'id': None, 'cheie_noua': item['cheie_noua'], 'numar': item['numar'],
                 'stare': 'publicat', 'este_gratuit': True, 'cost_puncte': 0, 'imagini': [],
             }
             chapter_title = item['titlu'].strip()
-            valid_images = {image['id'] for image in original['imagini']}
+            available_images = {image['id']: image for image in original['imagini']}
+            image_ids = item.get('imagini_ids')
+            if image_ids is None:
+                image_ids = [image['id'] for image in sorted(
+                    previous.get(item.get('id'), original)['imagini'], key=lambda image: image['pozitie'],
+                )]
+            if len(image_ids) != len(set(image_ids)) or not set(image_ids).issubset(available_images):
+                raise AdminOperationError('Lista imaginilor conține identificatori invalizi sau repetați.')
+            ordered_images = [{**available_images[image_id], 'pozitie': index}
+                              for index, image_id in enumerate(image_ids, 1)]
+            valid_images = set(image_ids)
             if not chapter_title or (not item['continut'].strip() and not valid_images):
                 raise AdminOperationError('Fiecare capitol are nevoie de titlu și de text sau imagini.')
             if not referenced_image_ids(item['continut'], item['format_continut']).issubset(valid_images):
                 raise AdminOperationError('Textul conține o imagine care nu aparține capitolului.')
             updated_chapters.append({**original, 'titlu': chapter_title, 'continut': item['continut'],
-                                     'format_continut': item['format_continut']})
+                                     'format_continut': item['format_continut'], 'imagini': ordered_images})
         numbers = [chapter['numar'] for chapter in updated_chapters]
         titles = [chapter['titlu'].lower() for chapter in updated_chapters]
         if len(set(numbers)) != len(numbers) or len(set(titles)) != len(titles):
@@ -146,6 +157,21 @@ class BookRevisions:
             chapter.titlu = item['titlu']
             chapter.continut = item['continut']
             chapter.format_continut = item['format_continut']
+            images = self.db.query(ImaginiCapitol).filter(
+                ImaginiCapitol.id_capitol == chapter.id,
+            ).with_for_update().all()
+            wanted_ids = [image['id'] for image in item['imagini']]
+            by_id = {image.id: image for image in images}
+            for image in images:
+                if image.id not in wanted_ids:
+                    self.db.delete(image)
+            self.db.flush()
+            offset = max((image.pozitie for image in images), default=0) + len(wanted_ids)
+            for index, image_id in enumerate(wanted_ids, 1):
+                by_id[image_id].pozitie = offset + index
+            self.db.flush()
+            for index, image_id in enumerate(wanted_ids, 1):
+                by_id[image_id].pozitie = index
         for item in draft['capitole']:
             if item['id'] is None:
                 self.db.add(Capitole(id_carte=book.id, numar_capitol=item['numar'], titlu=item['titlu'],
