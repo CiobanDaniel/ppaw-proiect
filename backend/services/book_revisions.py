@@ -6,12 +6,12 @@ from sqlalchemy.exc import IntegrityError
 
 try:
     from ..crud import AdminOperationError
-    from ..models import Capitole, Carti, ImaginiCapitol, ProfilAutor, RevizieCarte
-    from .image_references import referenced_image_ids
+    from ..models import Capitole, Carti, ImaginiCapitol, ImagineRevizie, ProfilAutor, RevizieCarte
+    from .image_references import REVISION_IMAGE_REFERENCE, referenced_image_ids, revision_image_ids
 except ImportError:
     from crud import AdminOperationError
-    from models import Capitole, Carti, ImaginiCapitol, ProfilAutor, RevizieCarte
-    from services.image_references import referenced_image_ids
+    from models import Capitole, Carti, ImaginiCapitol, ImagineRevizie, ProfilAutor, RevizieCarte
+    from services.image_references import REVISION_IMAGE_REFERENCE, referenced_image_ids, revision_image_ids
 
 
 class BookRevisions:
@@ -88,27 +88,39 @@ class BookRevisions:
         if not title:
             raise AdminOperationError('Titlul cărții este obligatoriu.')
         updated_chapters = []
-        previous = {chapter['id']: chapter for chapter in revision.continut_schita['capitole'] if chapter.get('id') is not None}
+        staged = self.db.query(ImagineRevizie).filter(ImagineRevizie.id_carte == book.id).all()
+        staged_by_id = {image.id: image for image in staged}
+        used_staged_ids = set()
         for item in incoming:
             original = existing[item['id']] if item.get('id') is not None else {
                 'id': None, 'cheie_noua': item['cheie_noua'], 'numar': item['numar'],
                 'stare': 'publicat', 'este_gratuit': True, 'cost_puncte': 0, 'imagini': [],
             }
             chapter_title = item['titlu'].strip()
-            available_images = {image['id']: image for image in original['imagini']}
+            target_key = f"p:{item['id']}" if item.get('id') is not None else f"n:{item['cheie_noua']}"
+            available_images = {f"p:{image['id']}": image for image in original['imagini']}
+            available_images.update({f'r:{image.id}': {'id': image.id, 'sursa': 'revizie', 'text_alternativ': image.text_alternativ}
+                                     for image in staged if image.capitol_cheie == target_key})
             image_ids = item.get('imagini_ids')
-            if image_ids is None:
-                image_ids = [image['id'] for image in sorted(
-                    previous.get(item.get('id'), original)['imagini'], key=lambda image: image['pozitie'],
-                )]
-            if len(image_ids) != len(set(image_ids)) or not set(image_ids).issubset(available_images):
+            image_keys = item.get('imagini_chei')
+            if image_keys is None:
+                if image_ids is not None:
+                    image_keys = [f'p:{image_id}' for image_id in image_ids]
+                else:
+                    current_chapter = next((chapter for chapter in revision.continut_schita['capitole']
+                                            if (chapter.get('id') == item.get('id') and item.get('id') is not None)
+                                            or (item.get('id') is None and chapter.get('cheie_noua') == item.get('cheie_noua'))), original)
+                    image_keys = [f"{'r' if image.get('sursa') == 'revizie' else 'p'}:{image['id']}"
+                                  for image in sorted(current_chapter['imagini'], key=lambda image: image['pozitie'])]
+            if len(image_keys) > 30 or len(image_keys) != len(set(image_keys)) or not set(image_keys).issubset(available_images):
                 raise AdminOperationError('Lista imaginilor conține identificatori invalizi sau repetați.')
-            ordered_images = [{**available_images[image_id], 'pozitie': index}
-                              for index, image_id in enumerate(image_ids, 1)]
-            valid_images = set(image_ids)
-            if not chapter_title or (not item['continut'].strip() and not valid_images):
+            ordered_images = [{**available_images[key], 'pozitie': index} for index, key in enumerate(image_keys, 1)]
+            valid_images = {image['id'] for image in ordered_images if image.get('sursa') != 'revizie'}
+            staged_ids = {image['id'] for image in ordered_images if image.get('sursa') == 'revizie'}
+            used_staged_ids.update(staged_ids)
+            if not chapter_title or (not item['continut'].strip() and not ordered_images):
                 raise AdminOperationError('Fiecare capitol are nevoie de titlu și de text sau imagini.')
-            if not referenced_image_ids(item['continut'], item['format_continut']).issubset(valid_images):
+            if not referenced_image_ids(item['continut'], item['format_continut']).issubset(valid_images) or not revision_image_ids(item['continut'], item['format_continut']).issubset(staged_ids):
                 raise AdminOperationError('Textul conține o imagine care nu aparține capitolului.')
             updated_chapters.append({**original, 'titlu': chapter_title, 'continut': item['continut'],
                                      'format_continut': item['format_continut'], 'imagini': ordered_images})
@@ -116,6 +128,9 @@ class BookRevisions:
         titles = [chapter['titlu'].lower() for chapter in updated_chapters]
         if len(set(numbers)) != len(numbers) or len(set(titles)) != len(titles):
             raise AdminOperationError('Numerele și titlurile capitolelor trebuie să fie unice în aceeași carte.')
+        for image in staged:
+            if image.id not in used_staged_ids:
+                self.db.delete(image)
         revision.continut_schita = {'titlu': title, 'descriere': payload['descriere'].strip(),
                                     'capitole': updated_chapters, 'versiune': payload['versiune'] + 1}
         revision.data_actualizarii = datetime.now(UTC)
@@ -130,6 +145,7 @@ class BookRevisions:
         if not revision or revision.continut_schita['versiune'] != expected_version:
             raise AdminOperationError('Revizia s-a schimbat. Redeschide-o înainte de resetare.')
         snapshot, _ = self._snapshot(book)
+        self.db.query(ImagineRevizie).filter(ImagineRevizie.id_carte == book.id).delete(synchronize_session=False)
         revision.versiune_baza = snapshot
         revision.continut_schita = {**snapshot, 'versiune': expected_version + 1}
         revision.data_actualizarii = datetime.now(UTC)
@@ -151,32 +167,23 @@ class BookRevisions:
             raise AdminOperationError('Versiunea publicată s-a schimbat între timp. Revizia nu poate fi publicată automat.')
         book.titlu = draft['titlu']
         book.descriere = draft['descriere']
+        staged = {image.id: image for image in self.db.query(ImagineRevizie).filter(
+            ImagineRevizie.id_carte == book.id,
+        ).all()}
         drafts = {item['id']: item for item in draft['capitole'] if item['id'] is not None}
         for chapter in chapters:
             item = drafts[chapter.id]
             chapter.titlu = item['titlu']
-            chapter.continut = item['continut']
             chapter.format_continut = item['format_continut']
-            images = self.db.query(ImaginiCapitol).filter(
-                ImaginiCapitol.id_capitol == chapter.id,
-            ).with_for_update().all()
-            wanted_ids = [image['id'] for image in item['imagini']]
-            by_id = {image.id: image for image in images}
-            for image in images:
-                if image.id not in wanted_ids:
-                    self.db.delete(image)
-            self.db.flush()
-            offset = max((image.pozitie for image in images), default=0) + len(wanted_ids)
-            for index, image_id in enumerate(wanted_ids, 1):
-                by_id[image_id].pozitie = offset + index
-            self.db.flush()
-            for index, image_id in enumerate(wanted_ids, 1):
-                by_id[image_id].pozitie = index
+            chapter.continut = self._publish_images(chapter, item, staged)
         for item in draft['capitole']:
             if item['id'] is None:
-                self.db.add(Capitole(id_carte=book.id, numar_capitol=item['numar'], titlu=item['titlu'],
-                                     continut=item['continut'], format_continut=item['format_continut'],
-                                     stare='publicat', este_gratuit=True, cost_puncte=0))
+                chapter = Capitole(id_carte=book.id, numar_capitol=item['numar'], titlu=item['titlu'],
+                                   continut=item['continut'], format_continut=item['format_continut'],
+                                   stare='publicat', este_gratuit=True, cost_puncte=0)
+                self.db.add(chapter)
+                self.db.flush()
+                chapter.continut = self._publish_images(chapter, item, staged)
         profile = self.db.get(ProfilAutor, user_id)
         profile.ultima_publicare_la = datetime.now(UTC)
         self.db.delete(revision)
@@ -186,3 +193,41 @@ class BookRevisions:
             self.db.rollback()
             raise AdminOperationError('Revizia nu a putut fi publicată; verifică unicitatea titlurilor.') from exc
         return book
+
+    def _publish_images(self, chapter, item, staged):
+        images = self.db.query(ImaginiCapitol).filter(
+            ImaginiCapitol.id_capitol == chapter.id,
+        ).with_for_update().all()
+        wanted = [image['id'] for image in item['imagini'] if image.get('sursa') != 'revizie']
+        by_id = {image.id: image for image in images}
+        for image in images:
+            if image.id not in wanted:
+                self.db.delete(image)
+        self.db.flush()
+        offset = max((image.pozitie for image in images), default=0) + len(item['imagini'])
+        for index, metadata in enumerate(item['imagini'], 1):
+            if metadata.get('sursa') != 'revizie':
+                by_id[metadata['id']].pozitie = offset + index
+        self.db.flush()
+        for index, metadata in enumerate(item['imagini'], 1):
+            if metadata.get('sursa') != 'revizie':
+                by_id[metadata['id']].pozitie = index
+        self.db.flush()
+        replacements = {}
+        target_key = f"p:{item['id']}" if item['id'] is not None else f"n:{item['cheie_noua']}"
+        for index, metadata in enumerate(item['imagini'], 1):
+            if metadata.get('sursa') == 'revizie':
+                source = staged.get(metadata['id'])
+                if not source or source.capitol_cheie != target_key:
+                    raise AdminOperationError('O imagine din revizie nu mai este disponibilă.')
+                image = ImaginiCapitol(id_capitol=chapter.id, pozitie=index, tip_mime=source.tip_mime,
+                                       date=source.date, text_alternativ=source.text_alternativ)
+                self.db.add(image)
+                self.db.flush()
+                replacements[source.id] = image.id
+        def replace(match):
+            image_id = int(match.group(1))
+            if image_id not in replacements:
+                raise AdminOperationError('O imagine menționată în text nu mai este disponibilă.')
+            return f'[imagine:{replacements[image_id]}]'
+        return REVISION_IMAGE_REFERENCE.sub(replace, item['continut']) if item['format_continut'] == 'markdown' else item['continut']
