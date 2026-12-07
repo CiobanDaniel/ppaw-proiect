@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import CreatorStudio from './CreatorStudio'
 
 async function accountRequest(path, options = {}) {
   const response = await fetch(`/api/cont${path}`, {
@@ -18,6 +19,7 @@ export default function Account() {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [finance, setFinance] = useState(null)
+  const [showStudio, setShowStudio] = useState(false)
 
   useEffect(() => {
     accountRequest('/me').then((data) => setUser(data.utilizator)).catch(() => setError('Sesiunea nu a putut fi verificată.'))
@@ -53,6 +55,7 @@ export default function Account() {
       await accountRequest('/logout', { method: 'POST' })
       setUser(null)
       setFinance(null)
+      setShowStudio(false)
       setMessage('Ai ieșit din cont.')
     } catch (err) {
       setError(err.message)
@@ -75,10 +78,11 @@ export default function Account() {
   }
 
   return <section className="account-bar" aria-label="Contul meu">
-    {user ? <div className="account-actions"><span>Salut, {user.nume_utilizator}</span><button type="button" onClick={loadFinance}>Veniturile mele</button>{user.este_admin && <a href="/admin">Administrare</a>}<button type="button" onClick={logout}>Ieșire</button></div> :
+    {user ? <div className="account-actions"><span>Salut, {user.nume_utilizator}</span><button type="button" onClick={() => setShowStudio((open) => !open)}>Studioul meu</button><button type="button" onClick={loadFinance}>Veniturile mele</button>{user.este_admin && <a href="/admin">Administrare</a>}<button type="button" onClick={logout}>Ieșire</button></div> :
       <div className="account-actions"><button type="button" onClick={() => { setMode('login'); setError('') }}>Autentificare</button><button type="button" onClick={() => { setMode('register'); setError('') }}>Creează cont</button></div>}
     {message && <p role="status">{message}</p>}
     {error && <p role="alert">{error}</p>}
+    {user && showStudio && <CreatorStudio />}
     {finance && <div className="account-form">
       <h2>Veniturile mele</h2>
       <p>În așteptare: {finance.sold.in_asteptare} RON · Disponibil: {finance.sold.disponibil_pentru_retragere} RON · Rezervat: {finance.sold.rezervat} RON · Plătit: {finance.sold.platit} RON</p>
