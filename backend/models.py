@@ -437,6 +437,19 @@ class ImaginiCapitol(Base):
     text_alternativ: Mapped[str] = mapped_column(String(250), nullable=False, server_default=text("''"))
 
 
+class EbookCapitol(Base):
+    __tablename__ = 'ebookuri_capitole'
+    __table_args__ = (
+        ForeignKeyConstraint(['id_capitol'], ['capitole.id'], ondelete='CASCADE', name='ebookuri_capitole_id_capitol_fkey'),
+        PrimaryKeyConstraint('id_capitol', name='ebookuri_capitole_pkey'),
+        CheckConstraint('dimensiune > 0 AND dimensiune <= 20971520', name='ebookuri_capitole_dimensiune_check'),
+    )
+
+    id_capitol: Mapped[int] = mapped_column(Integer, primary_key=True)
+    dimensiune: Mapped[int] = mapped_column(Integer, nullable=False)
+    date: Mapped[bytes] = mapped_column(LargeBinary, nullable=False, deferred=True)
+
+
 class IstoricAbonamente(Base):
     __tablename__ = 'istoric_abonamente'
     __table_args__ = (
