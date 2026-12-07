@@ -20,6 +20,7 @@ export default function Account() {
   const [busy, setBusy] = useState(false)
   const [finance, setFinance] = useState(null)
   const [showStudio, setShowStudio] = useState(false)
+  const [library, setLibrary] = useState(null)
 
   useEffect(() => {
     accountRequest('/me').then((data) => setUser(data.utilizator)).catch(() => setError('Sesiunea nu a putut fi verificată.'))
@@ -55,6 +56,7 @@ export default function Account() {
       await accountRequest('/logout', { method: 'POST' })
       setUser(null)
       setFinance(null)
+    setLibrary(null)
       setShowStudio(false)
       setMessage('Ai ieșit din cont.')
     } catch (err) {
@@ -65,6 +67,19 @@ export default function Account() {
   async function loadFinance() {
     setError('')
     try { setFinance(await accountRequest('/finante')) } catch (err) { setError(err.message) }
+  }
+
+  async function loadLibrary() {
+    setError('')
+    try { setLibrary(await accountRequest('/biblioteca')) } catch (err) { setError(err.message) }
+  }
+
+  async function removeLibraryBook(id) {
+    setError('')
+    try {
+      await accountRequest(`/biblioteca/${id}/eliminare`, { method: 'POST', body: '{}' })
+      await loadLibrary()
+    } catch (err) { setError(err.message) }
   }
 
   async function financeAction(path, body = {}) {
@@ -78,11 +93,19 @@ export default function Account() {
   }
 
   return <section className="account-bar" aria-label="Contul meu">
-    {user ? <div className="account-actions"><span>Salut, {user.nume_utilizator}</span><button type="button" onClick={() => setShowStudio((open) => !open)}>Studioul meu</button><button type="button" onClick={loadFinance}>Veniturile mele</button>{user.este_admin && <a href="/admin">Administrare</a>}<button type="button" onClick={logout}>Ieșire</button></div> :
+    {user ? <div className="account-actions"><span>Salut, {user.nume_utilizator}</span><button type="button" onClick={() => setShowStudio((open) => !open)}>Studioul meu</button><button type="button" onClick={loadLibrary}>Biblioteca mea</button><button type="button" onClick={loadFinance}>Veniturile mele</button>{user.este_admin && <a href="/admin">Administrare</a>}<button type="button" onClick={logout}>Ieșire</button></div> :
       <div className="account-actions"><button type="button" onClick={() => { setMode('login'); setError('') }}>Autentificare</button><button type="button" onClick={() => { setMode('register'); setError('') }}>Creează cont</button></div>}
     {message && <p role="status">{message}</p>}
     {error && <p role="alert">{error}</p>}
     {user && showStudio && <CreatorStudio />}
+    {user && library && <section className="account-form" aria-label="Biblioteca mea">
+      <h2>Biblioteca mea</h2>
+      {library.length ? <ul>{library.map((book) => <li key={book.id}>
+        <button type="button" onClick={() => { window.dispatchEvent(new CustomEvent('creatorhub:openbook', { detail: book.id })); setLibrary(null) }}>{book.titlu}</button>{' '}
+        <button type="button" onClick={() => removeLibraryBook(book.id)}>Elimină</button>
+      </li>)}</ul> : <p>Nu ai cărți în bibliotecă.</p>}
+      <button type="button" onClick={() => setLibrary(null)}>Închide</button>
+    </section>}
     {finance && <div className="account-form">
       <h2>Veniturile mele</h2>
       <p>În așteptare: {finance.sold.in_asteptare} RON · Disponibil: {finance.sold.disponibil_pentru_retragere} RON · Rezervat: {finance.sold.rezervat} RON · Plătit: {finance.sold.platit} RON</p>

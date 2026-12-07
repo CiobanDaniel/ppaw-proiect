@@ -10,12 +10,23 @@ export default function PublicCatalog({ language, t }) {
   const [eroare, setEroare] = useState('')
   const [cautare, setCautare] = useState('')
   const [categorieActiva, setCategorieActiva] = useState('__all__')
+  const [libraryMessage, setLibraryMessage] = useState('')
 
   useEffect(() => {
     requestJson('/carti')
       .then(setCarti)
       .catch((error) => setEroare(messageFrom(error)))
       .finally(() => setIncarca(false))
+  }, [])
+
+  useEffect(() => {
+    const openBook = (event) => {
+      setEroare(''); setCapitolCitit(null); setLibraryMessage('')
+      requestJson(`/carti/${event.detail}`).then((book) => { setCarteSelectata(book); window.scrollTo({ top: 0, behavior: 'smooth' }) })
+        .catch((error) => setEroare(messageFrom(error)))
+    }
+    window.addEventListener('creatorhub:openbook', openBook)
+    return () => window.removeEventListener('creatorhub:openbook', openBook)
   }, [])
 
   const categorii = useMemo(() => ['__all__', ...new Set(carti.flatMap((carte) => carte.categorii))], [carti])
@@ -28,12 +39,25 @@ export default function PublicCatalog({ language, t }) {
   async function deschideCarte(carteId) {
     setEroare('')
     setCapitolCitit(null)
+    setLibraryMessage('')
     try {
       setCarteSelectata(await requestJson(`/carti/${carteId}`))
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (error) {
       setEroare(messageFrom(error))
     }
+  }
+
+  async function adaugaBiblioteca() {
+    setEroare(''); setLibraryMessage('')
+    try {
+      const response = await fetch(`/api/cont/biblioteca/${carteSelectata.id}`, {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}',
+      })
+      const data = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : t('libraryError'))
+      setLibraryMessage(t('libraryAdded'))
+    } catch (error) { setEroare(messageFrom(error)) }
   }
 
   async function citesteCapitol(capitolId) {
@@ -80,6 +104,7 @@ export default function PublicCatalog({ language, t }) {
       <main className="detail-shell">
         <button className="back-link" onClick={() => setCarteSelectata(null)}>← {t('backCatalog')}</button>
         {eroare && <div className="notice error" role="alert">{eroare}</div>}
+        {libraryMessage && <p role="status">{libraryMessage}</p>}
         <section className="book-detail">
           <div className="book-cover large-cover" aria-hidden="true">
             {carteSelectata.url_imagine_coperta ? <img src={carteSelectata.url_imagine_coperta} alt="" /> : 'CH'}
@@ -88,6 +113,7 @@ export default function PublicCatalog({ language, t }) {
             <p className="eyebrow">{carteSelectata.autor || t('author')}</p>
             <h1>{carteSelectata.titlu}</h1>
             <p className="description">{carteSelectata.descriere || t('pending')}</p>
+            <button type="button" onClick={adaugaBiblioteca}>{t('libraryAdd')}</button>
             {carteSelectata.categorii.length > 0 && <div className="tags">{carteSelectata.categorii.map((categorie) => <span key={categorie}>{categorie}</span>)}</div>}
           </div>
         </section>
