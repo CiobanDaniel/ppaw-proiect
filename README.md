@@ -115,6 +115,7 @@ Ambele comenzi sunt suportate.
 - `/api/v1/capitole/{id}/citire` permite capitolele publicate gratuite sau deblocate și creează/actualizează sesiunea de acces.
 - `/api/v1/capitole/{id}/deblocare` permite utilizatorului autentificat să deblocheze un capitol publicat cu punctele existente. Prețul afișat este verificat la confirmare; soldul, deblocarea, tranzacția de puncte și venitul simulat al autorului se salvează atomic. O nouă cerere pentru același capitol nu taxează din nou. Deblocările noi pot fi rambursate în puncte în primele 30 de zile; accesul este retras și venitul asociat este anulat. Deblocările anterioare acestei funcții nu au venit asociat și nu pot fi rambursate automat.
 - `/api/cont/biblioteca` permite utilizatorului să adauge, să listeze și să elimine cărți publicate din biblioteca proprie.
+- Cititorii autentificați pot comenta la capitolele accesibile și își pot șterge propriile comentarii. Lista afișează cel mult 100 de comentarii active; administratorii le pot modera din MVC.
 - `GET /api/categorii` este disponibil pentru citire.
 - `POST`, `PUT` și `DELETE /api/categorii` cer o sesiune de administrator.
 - `/api/cont/inregistrare`, `/api/cont/login`, `/api/cont/logout` și `/api/cont/me` gestionează contul și sesiunea comună.
