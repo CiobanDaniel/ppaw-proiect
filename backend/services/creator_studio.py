@@ -1,6 +1,7 @@
 """Schițele creatorilor, legate exclusiv de contul autentificat."""
 
 from datetime import UTC, datetime
+import logging
 
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
@@ -11,6 +12,9 @@ try:
 except ImportError:
     from crud import AdminOperationError
     from models import Capitole, Carti, EbookCapitol, ImaginiCapitol, ProfilAutor, Utilizatori
+
+
+logger = logging.getLogger('uvicorn.error.ppaw.studio')
 
 
 class CreatorStudio:
@@ -64,6 +68,7 @@ class CreatorStudio:
             self.db.rollback()
             raise AdminOperationError('Cartea nu a putut fi publicată.') from exc
         self.db.refresh(book)
+        logger.info('Carte publicată id=%s autor_id=%s', book.id, user_id)
         return book
 
     def update_draft(self, user_id, book_id, title, description):

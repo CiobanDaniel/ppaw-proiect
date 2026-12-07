@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 import hashlib
+import logging
 
 from sqlalchemy.exc import IntegrityError
 
@@ -13,6 +14,9 @@ except ImportError:
     from crud import AdminOperationError
     from models import Capitole, Carti, EbookCapitol, EbookRevizie, ImaginiCapitol, ImagineRevizie, ProfilAutor, RevizieCarte
     from services.image_references import REVISION_IMAGE_REFERENCE, referenced_image_ids, revision_image_ids
+
+
+logger = logging.getLogger('uvicorn.error.ppaw.revisions')
 
 
 class BookRevisions:
@@ -217,6 +221,7 @@ class BookRevisions:
         except IntegrityError as exc:
             self.db.rollback()
             raise AdminOperationError('Revizia nu a putut fi publicată; verifică unicitatea titlurilor.') from exc
+        logger.info('Revizie publicată carte_id=%s autor_id=%s', book_id, user_id)
         return book
 
     def _publish_ebook(self, book_id, chapter, item):
