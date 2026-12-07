@@ -60,6 +60,9 @@ class CategoryService:
             self._repository.db.rollback()
             logger.warning('Crearea categoriei a eșuat: conflict de integritate')
             raise
+        except Exception as exc:
+            logger.warning('Crearea categoriei a eșuat: %s', type(exc).__name__)
+            raise
         logger.info('Categorie creată id=%s', self._snapshot(category)['id'])
         return category
 
@@ -70,12 +73,19 @@ class CategoryService:
             self._repository.db.rollback()
             logger.warning('Actualizarea categoriei id=%s a eșuat: conflict de integritate', category_id)
             raise
+        except Exception as exc:
+            logger.warning('Actualizarea categoriei id=%s a eșuat: %s', category_id, type(exc).__name__)
+            raise
         if category:
             logger.info('Categorie actualizată id=%s', category_id)
         return category
 
     def delete(self, category_id: int):
-        category = self._repository.hard_delete(category_id)
+        try:
+            category = self._repository.hard_delete(category_id)
+        except Exception as exc:
+            logger.warning('Ștergerea categoriei id=%s a eșuat: %s', category_id, type(exc).__name__)
+            raise
         if category:
             logger.info('Categorie ștearsă id=%s', category_id)
         return category
