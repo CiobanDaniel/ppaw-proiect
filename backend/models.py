@@ -216,6 +216,22 @@ class RevizieCarte(Base):
     data_actualizarii: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
 
 
+class MediaRevizie(Base):
+    __tablename__ = 'media_revizii'
+    __table_args__ = (
+        ForeignKeyConstraint(['id_carte'], ['revizii_carti.id_carte'], ondelete='CASCADE', name='media_revizii_id_carte_fkey'),
+        PrimaryKeyConstraint('id_carte', 'capitol_cheie', 'tip', name='media_revizii_pkey'),
+        CheckConstraint("tip IN ('epub', 'video')", name='media_revizii_tip_check'),
+        CheckConstraint("dimensiune > 0 AND ((tip = 'epub' AND dimensiune <= 20971520) OR (tip = 'video' AND dimensiune <= 52428800))", name='media_revizii_dimensiune_check'),
+    )
+
+    id_carte: Mapped[int] = mapped_column(Integer, primary_key=True)
+    capitol_cheie: Mapped[str] = mapped_column(String(50), primary_key=True)
+    tip: Mapped[str] = mapped_column(String(10), primary_key=True)
+    dimensiune: Mapped[int] = mapped_column(Integer, nullable=False)
+    date: Mapped[bytes] = mapped_column(LargeBinary, nullable=False, deferred=True)
+
+
 class EbookRevizie(Base):
     __tablename__ = 'ebookuri_revizii'
     __table_args__ = (
