@@ -174,8 +174,7 @@ function PublicCatalog() {
         <article className="reader">
           <p className="eyebrow">Capitolul {capitolCitit.numar_capitol}</p>
           <h1>{capitolCitit.titlu}</h1>
-          <ChapterContent content={capitolCitit.continut} format={capitolCitit.format_continut} />
-          {(capitolCitit.imagini || []).map((image) => <figure key={image.id}><img className="chapter-image" src={`/api/imagini/${image.id}`} alt={image.text_alternativ} /></figure>)}
+          <ChapterContent content={capitolCitit.continut} format={capitolCitit.format_continut} images={capitolCitit.imagini || []} />
         </article>
       </main>
     )

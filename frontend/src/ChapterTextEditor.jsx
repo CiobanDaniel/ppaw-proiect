@@ -27,7 +27,10 @@ export default function ChapterTextEditor({ chapter }) {
       <button type="button" onClick={() => apply('> ')}>Citat</button>
       <button type="button" onClick={() => apply('- ')}>Listă</button>
     </div>}
+    {format === 'markdown' && (chapter?.imagini || []).length > 0 && <div className="format-toolbar" role="group" aria-label="Inserează imagini în text">
+      {(chapter.imagini || []).map((image, index) => <button key={image.id} type="button" onClick={() => apply(`\n[imagine:${image.id}]\n`)}>Inserează imaginea {index + 1}</button>)}
+    </div>}
     <label>Text<textarea ref={inputRef} name="continut" value={content} onChange={(event) => setContent(event.target.value)} maxLength="200000" rows="10" /></label>
-    <details><summary>Previzualizare</summary><ChapterContent content={content} format={format} /></details>
+    <details><summary>Previzualizare</summary><ChapterContent content={content} format={format} images={chapter?.imagini || []} /></details>
   </>
 }
