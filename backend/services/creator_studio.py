@@ -68,7 +68,7 @@ class CreatorStudio:
             self.db.rollback()
             raise AdminOperationError('Cartea nu a putut fi publicată.') from exc
         self.db.refresh(book)
-        logger.info('Carte publicată id=%s autor_id=%s', book.id, user_id)
+        logger.info('Carte publicată id=%s autor_id=%s', book_id, user_id)
         return book
 
     def update_draft(self, user_id, book_id, title, description):

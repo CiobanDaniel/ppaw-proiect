@@ -6,9 +6,11 @@ from unittest.mock import AsyncMock, patch
 
 from starlette.requests import Request
 from starlette.responses import Response
+from fastapi import HTTPException
 
 from backend.admin.log_store import RecentLogHandler, recent_logs
-from backend.admin.logs import logs_data
+from backend.admin.logs import logs_data, require_admin_route
+from backend.admin.common import templates
 from backend.main import protect_admin_area
 
 
@@ -40,6 +42,20 @@ class RecentLogTests(unittest.TestCase):
         response = asyncio.run(protect_admin_area(request('/loguri/date'), AsyncMock()))
         self.assertEqual(response.status_code, 303)
         self.assertEqual(response.headers['location'], '/admin/loguri/date')
+
+    def test_log_router_requires_authenticated_admin_context(self):
+        with self.assertRaises(HTTPException):
+            require_admin_route(request('/loguri/date'))
+
+    def test_authenticated_non_admin_is_redirected(self):
+        with patch('backend.main.AccessSessionService') as access, patch('backend.main.get_active_admin', return_value=None):
+            access.return_value.get_active_session.return_value = SimpleNamespace(id_utilizator=2)
+            response = asyncio.run(protect_admin_area(request('/admin/loguri/date'), AsyncMock()))
+        self.assertEqual(response.status_code, 303)
+        self.assertIn('/admin/login', response.headers['location'])
+
+    def test_page_template_is_available(self):
+        self.assertIsNotNone(templates.env.get_template('admin/logs/index.html'))
 
     def test_admin_can_read_events_without_browser_cache(self):
         with patch('backend.main.AccessSessionService') as access, patch('backend.main.get_active_admin') as admin:
