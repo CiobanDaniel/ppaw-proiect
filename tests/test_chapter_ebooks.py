@@ -13,7 +13,7 @@ class EbookTests(unittest.TestCase):
         self.assertFalse(looks_like_pdf(b'<html>%%EOF'))
         self.assertFalse(looks_like_pdf(b'%PDF-1.7\ntruncated'))
 
-    @patch('backend.chapter_ebooks.AccessSessionService')
+    @patch('backend.services.chapter_access.AccessSessionService')
     def test_guest_cannot_download_restricted_pdf(self, sessions):
         db = MagicMock()
         ebook = SimpleNamespace(date=b'%PDF-1.7\n%%EOF')
@@ -34,3 +34,5 @@ class EbookTests(unittest.TestCase):
         response = download_pdf(1, SimpleNamespace(cookies={}), db)
         self.assertTrue(response.headers['content-disposition'].startswith('attachment;'))
         self.assertEqual(response.headers['x-content-type-options'], 'nosniff')
+        preview = download_pdf(1, SimpleNamespace(cookies={}), db, vizualizare=True)
+        self.assertTrue(preview.headers['content-disposition'].startswith('inline;'))

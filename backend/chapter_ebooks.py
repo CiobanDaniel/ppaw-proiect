@@ -6,17 +6,17 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, 
 from sqlalchemy.orm import Session
 
 try:
-    from .access_sessions import ACCESS_COOKIE_NAME, AccessSessionService
     from .account_router import require_user, same_origin
     from .api_dependencies import get_db
     from .chapter_images import lock_editable_book
     from .models import Capitole, Carti, EbookCapitol, Utilizatori
+    from .services.chapter_access import can_access
 except ImportError:
-    from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService
     from account_router import require_user, same_origin
     from api_dependencies import get_db
     from chapter_images import lock_editable_book
     from models import Capitole, Carti, EbookCapitol, Utilizatori
+    from services.chapter_access import can_access
 
 
 router = APIRouter(prefix='/api/ebookuri', tags=['Ebook-uri'])
@@ -59,7 +59,7 @@ def delete_pdf(chapter_id: int, user: Utilizatori = Depends(require_user), db: S
 
 
 @router.get('/capitol/{chapter_id}')
-def download_pdf(chapter_id: int, request: Request, db: Session = Depends(get_db)):
+def download_pdf(chapter_id: int, request: Request, db: Session = Depends(get_db), vizualizare: bool = False):
     row = db.query(EbookCapitol, Capitole, Carti).join(
         Capitole, Capitole.id == EbookCapitol.id_capitol,
     ).join(Carti, Carti.id == Capitole.id_carte).filter(
@@ -69,16 +69,10 @@ def download_pdf(chapter_id: int, request: Request, db: Session = Depends(get_db
     if not row:
         raise HTTPException(404, 'Fișierul nu a fost găsit.')
     ebook, chapter, book = row
-    public = book.stare == 'publicat' and chapter.stare == 'publicat' and chapter.este_gratuit
-    if not public:
-        session = AccessSessionService(db).get_active_session(request.cookies.get(ACCESS_COOKIE_NAME))
-        owner = db.query(Utilizatori).filter(
-            Utilizatori.id == book.id_autor, Utilizatori.este_sters.is_(False), Utilizatori.stare_cont == 'activ',
-        ).first()
-        if not session or not owner or session.id_utilizator != owner.id:
-            raise HTTPException(404, 'Fișierul nu a fost găsit.')
+    if not can_access(db, request, chapter, book):
+        raise HTTPException(404, 'Fișierul nu a fost găsit.')
     return Response(content=ebook.date, media_type='application/pdf', headers={
-        'Content-Disposition': f'attachment; filename="capitol-{chapter_id}.pdf"',
+        'Content-Disposition': f'{"inline" if vizualizare else "attachment"}; filename="capitol-{chapter_id}.pdf"',
         'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store',
         'Content-Security-Policy': "default-src 'none'; sandbox",
     })

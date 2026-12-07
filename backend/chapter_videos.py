@@ -8,17 +8,17 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 try:
-    from .access_sessions import ACCESS_COOKIE_NAME, AccessSessionService
     from .account_router import require_user, same_origin
     from .api_dependencies import get_db
     from .chapter_images import lock_editable_book
     from .models import Capitole, Carti, Utilizatori, VideoCapitol
+    from .services.chapter_access import can_access
 except ImportError:
-    from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService
     from account_router import require_user, same_origin
     from api_dependencies import get_db
     from chapter_images import lock_editable_book
     from models import Capitole, Carti, Utilizatori, VideoCapitol
+    from services.chapter_access import can_access
 
 router = APIRouter(prefix='/api/video', tags=['Video'])
 MAX_VIDEO_BYTES = 50 * 1024 * 1024
@@ -81,13 +81,8 @@ def stream_video(chapter_id: int, request: Request, db: Session = Depends(get_db
     if not row:
         raise HTTPException(404, 'Video-ul nu a fost găsit.')
     size, chapter, book = row
-    public = book.stare == 'publicat' and chapter.stare == 'publicat' and chapter.este_gratuit
-    if not public:
-        session = AccessSessionService(db).get_active_session(request.cookies.get(ACCESS_COOKIE_NAME))
-        owner = db.query(Utilizatori).filter(Utilizatori.id == book.id_autor,
-            Utilizatori.este_sters.is_(False), Utilizatori.stare_cont == 'activ').first()
-        if not session or not owner or session.id_utilizator != owner.id:
-            raise HTTPException(404, 'Video-ul nu a fost găsit.')
+    if not can_access(db, request, chapter, book):
+        raise HTTPException(404, 'Video-ul nu a fost găsit.')
     header = request.headers.get('range')
     try:
         start, end = byte_range(header, size) if header else (0, size - 1)

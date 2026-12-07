@@ -14,7 +14,7 @@ class ImageTests(unittest.TestCase):
         self.assertEqual(image_type(b'RIFFxxxxWEBPabc'), 'image/webp')
         self.assertIsNone(image_type(b'<svg onload="alert(1)">'))
 
-    @patch('backend.chapter_images.AccessSessionService')
+    @patch('backend.services.chapter_access.AccessSessionService')
     def test_guest_cannot_read_private_image(self, sessions):
         db = MagicMock()
         image = SimpleNamespace(date=b'x', tip_mime='image/png')

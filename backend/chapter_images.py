@@ -8,13 +8,11 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 try:
-    from .access_sessions import ACCESS_COOKIE_NAME, AccessSessionService
     from .account_router import require_user, same_origin
     from .api_dependencies import get_db
     from .models import Capitole, Carti, ImaginiCapitol, ProfilAutor, Utilizatori
     from .services.image_references import referenced_image_ids
 except ImportError:
-    from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService
     from account_router import require_user, same_origin
     from api_dependencies import get_db
     from models import Capitole, Carti, ImaginiCapitol, ProfilAutor, Utilizatori
@@ -135,15 +133,12 @@ def get_image(image_id: int, request: Request, db: Session = Depends(get_db)):
     if not row:
         raise HTTPException(404, 'Imaginea nu a fost găsită.')
     image, chapter, book = row
-    public = book.stare == 'publicat' and chapter.stare == 'publicat' and chapter.este_gratuit
-    if not public:
-        session = AccessSessionService(db).get_active_session(request.cookies.get(ACCESS_COOKIE_NAME))
-        owner = db.query(Utilizatori).filter(
-            Utilizatori.id == book.id_autor, Utilizatori.este_sters.is_(False),
-            Utilizatori.stare_cont == 'activ',
-        ).first()
-        if not session or not owner or session.id_utilizator != owner.id:
-            raise HTTPException(404, 'Imaginea nu a fost găsită.')
+    try:
+        from .services.chapter_access import can_access
+    except ImportError:
+        from services.chapter_access import can_access
+    if not can_access(db, request, chapter, book):
+        raise HTTPException(404, 'Imaginea nu a fost găsită.')
     return Response(content=image.date, media_type=image.tip_mime,
                     headers={'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store',
                              'Content-Security-Policy': "default-src 'none'; sandbox"})
