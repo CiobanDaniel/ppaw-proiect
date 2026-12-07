@@ -11,7 +11,7 @@ Creator Hub este un MVP database-first pentru o platformă de tip creator. Aplic
 - API REST: endpointuri Pydantic pentru categorii și catalogul public.
 - Documentație OpenAPI: disponibilă numai unui administrator autentificat.
 - Înregistrare și autentificare pentru contul comun; creatorii își pot consulta soldul și cererile de retragere din interfața publică.
-- Studioul personal permite fiecărui utilizator autentificat să creeze schițe private de cărți și să își vadă lucrările; prima schiță creează profilul de creator nevalidat.
+- Studioul personal permite utilizatorilor autentificați să creeze și să editeze schițe private de cărți și capitole; prima schiță creează profilul de creator nevalidat.
 
 ## Structură
 
@@ -113,7 +113,7 @@ Ambele comenzi sunt suportate.
 - `POST`, `PUT` și `DELETE /api/categorii` cer o sesiune de administrator.
 - `/api/cont/inregistrare`, `/api/cont/login`, `/api/cont/logout` și `/api/cont/me` gestionează contul și sesiunea comună.
 - `/api/cont/finante` și operațiile sale folosesc exclusiv utilizatorul din sesiunea curentă; retragerea este disponibilă creatorilor verificați.
-- `GET /api/studio/carti` și `POST /api/studio/carti` listează lucrările proprii și creează schițe pentru contul autentificat. Editorul de capitole și publicarea din studio vor fi adăugate ulterior.
+- Endpointurile `/api/studio/carti` listează lucrările proprii și permit crearea și editarea cărților și capitolelor aflate în starea de schiță. Publicarea din studio va fi adăugată ulterior.
 
 După modificări în frontend rulează `npm run build` în directorul `frontend`, apoi repornește aplicația. Verificarea creatorilor este demonstrativă; nu există încă integrare cu o bancă sau cu un serviciu de verificare a identității.
 
