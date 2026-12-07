@@ -12,11 +12,13 @@ try:
     from .account_router import require_user, same_origin
     from .api_dependencies import get_db
     from .models import Capitole, Carti, ImaginiCapitol, ProfilAutor, Utilizatori
+    from .services.image_references import referenced_image_ids
 except ImportError:
     from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService
     from account_router import require_user, same_origin
     from api_dependencies import get_db
     from models import Capitole, Carti, ImaginiCapitol, ProfilAutor, Utilizatori
+    from services.image_references import referenced_image_ids
 
 
 router = APIRouter(prefix='/api/imagini', tags=['Imagini capitole'])
@@ -114,6 +116,9 @@ def delete_image(chapter_id: int, image_id: int, user: Utilizatori = Depends(req
     ).with_for_update().first()
     if not image:
         raise HTTPException(404, 'Imaginea nu a fost găsită.')
+    chapter = db.query(Capitole).filter(Capitole.id == chapter_id).first()
+    if chapter and image_id in referenced_image_ids(chapter.continut, chapter.format_continut):
+        raise HTTPException(409, 'Elimină întâi imaginea din textul capitolului și salvează modificările.')
     db.delete(image)
     db.commit()
     return {'mesaj': 'Imaginea a fost ștearsă.'}

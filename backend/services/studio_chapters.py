@@ -4,10 +4,12 @@ from sqlalchemy.exc import IntegrityError
 
 try:
     from ..crud import AdminOperationError
-    from ..models import Capitole, Carti, ProfilAutor
+    from ..models import Capitole, Carti, ImaginiCapitol, ProfilAutor
+    from .image_references import referenced_image_ids
 except ImportError:
     from crud import AdminOperationError
-    from models import Capitole, Carti, ProfilAutor
+    from models import Capitole, Carti, ImaginiCapitol, ProfilAutor
+    from services.image_references import referenced_image_ids
 
 
 class StudioChapters:
@@ -46,6 +48,14 @@ class StudioChapters:
             ).with_for_update().first()
             if not chapter:
                 return None
+        format_value = content_format or (chapter.format_continut if chapter_id is not None else 'text')
+        references = referenced_image_ids(content, format_value)
+        if references:
+            owned_ids = {row[0] for row in self.db.query(ImaginiCapitol.id).filter(
+                ImaginiCapitol.id_capitol == chapter.id, ImaginiCapitol.id.in_(references),
+            ).all()} if chapter_id is not None else set()
+            if references != owned_ids:
+                raise AdminOperationError('Textul conține imagini care nu aparțin acestui capitol sau au fost șterse.')
         chapter.numar_capitol = number
         chapter.titlu = title.strip()
         chapter.continut = content
