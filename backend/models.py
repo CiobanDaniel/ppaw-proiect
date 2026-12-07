@@ -2,7 +2,7 @@ from typing import Optional
 import datetime
 import decimal
 
-from sqlalchemy import Boolean, CheckConstraint, Column, Date, DateTime, ForeignKeyConstraint, Index, Integer, Numeric, PrimaryKeyConstraint, String, Table, Text, UniqueConstraint, text
+from sqlalchemy import Boolean, CheckConstraint, Column, Date, DateTime, ForeignKeyConstraint, Index, Integer, LargeBinary, Numeric, PrimaryKeyConstraint, String, Table, Text, UniqueConstraint, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 class Base(DeclarativeBase):
@@ -388,6 +388,24 @@ t_categorii_carti = Table(
     ForeignKeyConstraint(['id_categorie'], ['categorii.id'], ondelete='CASCADE', name='categorii_carti_id_categorie_fkey'),
     PrimaryKeyConstraint('id_carte', 'id_categorie', name='categorii_carti_pkey')
 )
+
+
+class ImaginiCapitol(Base):
+    __tablename__ = 'imagini_capitol'
+    __table_args__ = (
+        ForeignKeyConstraint(['id_capitol'], ['capitole.id'], ondelete='CASCADE', name='imagini_capitol_id_capitol_fkey'),
+        PrimaryKeyConstraint('id', name='imagini_capitol_pkey'),
+        UniqueConstraint('id_capitol', 'pozitie', name='imagini_capitol_pozitie_key'),
+        CheckConstraint('pozitie > 0', name='imagini_capitol_pozitie_check'),
+        CheckConstraint("tip_mime IN ('image/png', 'image/jpeg', 'image/webp')", name='imagini_capitol_mime_check'),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id_capitol: Mapped[int] = mapped_column(Integer, nullable=False)
+    pozitie: Mapped[int] = mapped_column(Integer, nullable=False)
+    tip_mime: Mapped[str] = mapped_column(String(20), nullable=False)
+    date: Mapped[bytes] = mapped_column(LargeBinary, nullable=False, deferred=True)
+    text_alternativ: Mapped[str] = mapped_column(String(250), nullable=False, server_default=text("''"))
 
 
 class IstoricAbonamente(Base):
