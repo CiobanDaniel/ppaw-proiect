@@ -5,6 +5,7 @@ Creator Hub este un MVP database-first pentru o platformă de tip creator. Aplic
 ## Componente
 
 - Platformă publică React: catalogul cărților publicate și citirea capitolelor gratuite.
+- Catalogul permite căutare după titlu, autor sau descriere și filtrare după categorie. Preferințele de temă și limbă pentru catalog sunt salvate în browser; tema este partajată cu administrarea. Traducerea celorlalte ecrane nu este încă completă.
 - Sesiuni guest: un vizitator primește un cookie opac; nu se creează un rând fals în `utilizatori`.
 - Cont unificat: un utilizator poate deveni creator și poate avea simultan drepturi administrative, fără un al doilea cont.
 - Admin MVC: operații de administrare pentru conținut, comunitate, finanțe și sistem.
