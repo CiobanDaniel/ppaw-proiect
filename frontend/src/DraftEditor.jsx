@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import ChapterTextEditor from './ChapterTextEditor'
+import ChapterImages from './ChapterImages'
 
 async function request(path, options = {}) {
   const response = await fetch(`/api/studio/carti/${path}`, {
@@ -44,8 +45,9 @@ export default function DraftEditor({ book, onClose, onSaved }) {
     try {
       const suffix = chapter ? `/${chapter.id}` : ''
       const saved = await request(`${book.id}/capitole${suffix}`, { method: 'POST', body: JSON.stringify(values) })
-      setChapters((previous) => [...previous.filter((item) => item.id !== saved.id), saved].sort((a, b) => a.numar - b.numar))
-      setChapter(null)
+      const current = { ...saved, imagini: chapter?.imagini || [] }
+      setChapters((previous) => [...previous.filter((item) => item.id !== saved.id), current].sort((a, b) => a.numar - b.numar))
+      setChapter(current)
       setChapterFormVersion((version) => version + 1)
       setMessage('Capitolul a fost salvat ca schiță.')
     } catch (err) { setError(err.message) } finally { setBusy(false) }
@@ -69,6 +71,11 @@ export default function DraftEditor({ book, onClose, onSaved }) {
       <label>Descriere<textarea name="descriere" defaultValue={book.descriere || ''} maxLength="5000" rows="3" /></label>
       <button className="primary-button" disabled={busy}>Salvează cartea</button>
     </form>
+    {chapter && <ChapterImages chapter={chapter} onAdded={(image) => {
+      const updated = { ...chapter, imagini: [...(chapter.imagini || []), image] }
+      setChapter(updated)
+      setChapters((previous) => previous.map((item) => item.id === updated.id ? updated : item))
+    }} />}
     <h3>Capitole</h3>
     {chapters.length ? <ul>{chapters.map((item) => <li key={item.id}>{item.numar}. {item.titlu} — {item.stare === 'ciorna' ? <button type="button" onClick={() => setChapter(item)}>Editează</button> : 'Publicat'}</li>)}</ul> : <p>Nu există capitole.</p>}
     <form key={`${chapter?.id || 'new'}-${chapterFormVersion}`} className="account-form" onSubmit={saveChapter}>
