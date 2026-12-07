@@ -8,11 +8,11 @@ from sqlalchemy.exc import IntegrityError
 
 try:
     from ..crud import AdminOperationError
-    from ..models import Capitole, Carti, EbookCapitol, EbookRevizie, ImaginiCapitol, ImagineRevizie, ProfilAutor, RevizieCarte, VideoCapitol
+    from ..models import Capitole, Carti, EbookCapitol, EbookRevizie, EpubCapitol, ImaginiCapitol, ImagineRevizie, ProfilAutor, RevizieCarte, VideoCapitol
     from .image_references import REVISION_IMAGE_REFERENCE, referenced_image_ids, revision_image_ids
 except ImportError:
     from crud import AdminOperationError
-    from models import Capitole, Carti, EbookCapitol, EbookRevizie, ImaginiCapitol, ImagineRevizie, ProfilAutor, RevizieCarte, VideoCapitol
+    from models import Capitole, Carti, EbookCapitol, EbookRevizie, EpubCapitol, ImaginiCapitol, ImagineRevizie, ProfilAutor, RevizieCarte, VideoCapitol
     from services.image_references import REVISION_IMAGE_REFERENCE, referenced_image_ids, revision_image_ids
 
 
@@ -49,6 +49,9 @@ class BookRevisions:
         videos = self.db.query(VideoCapitol).filter(VideoCapitol.id_capitol.in_(ids)).all() if ids else []
         videos_by_chapter = {video.id_capitol: {'dimensiune': video.dimensiune,
                             'sha256': hashlib.sha256(video.date).hexdigest()} for video in videos}
+        epubs = self.db.query(EpubCapitol).filter(EpubCapitol.id_capitol.in_(ids)).all() if ids else []
+        epubs_by_chapter = {epub.id_capitol: {'dimensiune': epub.dimensiune,
+                            'sha256': hashlib.sha256(epub.date).hexdigest()} for epub in epubs}
         return {
             'titlu': book.titlu, 'descriere': book.descriere or '',
             'capitole': [{
@@ -57,6 +60,7 @@ class BookRevisions:
                 'stare': chapter.stare, 'este_gratuit': chapter.este_gratuit, 'cost_puncte': chapter.cost_puncte,
                 'ebook': ebooks_by_chapter.get(chapter.id),
                 'video': videos_by_chapter.get(chapter.id),
+                'epub': epubs_by_chapter.get(chapter.id),
                 'imagini': [{'id': image.id, 'pozitie': image.pozitie, 'text_alternativ': image.text_alternativ}
                             for image in images if image.id_capitol == chapter.id],
             } for chapter in chapters],
@@ -138,8 +142,8 @@ class BookRevisions:
             valid_images = {image['id'] for image in ordered_images if image.get('sursa') != 'revizie'}
             staged_ids = {image['id'] for image in ordered_images if image.get('sursa') == 'revizie'}
             used_staged_ids.update(staged_ids)
-            if not chapter_title or (item.get('id') is not None and not item['continut'].strip() and not ordered_images and not ebook and not original.get('video')):
-                raise AdminOperationError('Capitolul are nevoie de titlu și de text, imagini, PDF sau video.')
+            if not chapter_title or (item.get('id') is not None and not item['continut'].strip() and not ordered_images and not ebook and not original.get('video') and not original.get('epub')):
+                raise AdminOperationError('Capitolul are nevoie de titlu și de text, imagini, PDF, EPUB sau video.')
             if not referenced_image_ids(item['continut'], item['format_continut']).issubset(valid_images) or not revision_image_ids(item['continut'], item['format_continut']).issubset(staged_ids):
                 raise AdminOperationError('Textul conține o imagine care nu aparține capitolului.')
             updated_chapters.append({**original, 'ebook': ebook, 'titlu': chapter_title, 'continut': item['continut'],
@@ -186,13 +190,13 @@ class BookRevisions:
         draft = revision.continut_schita
         if draft['versiune'] != expected_version:
             raise AdminOperationError('Revizia a fost modificată în altă sesiune. Redeschide-o înainte de publicare.')
-        if any(not item['continut'].strip() and not item['imagini'] and not item.get('ebook') and not item.get('video') for item in draft['capitole']):
-            raise AdminOperationError('Adaugă text, imagini, PDF sau video în fiecare capitol înainte de publicare.')
+        if any(not item['continut'].strip() and not item['imagini'] and not item.get('ebook') and not item.get('video') and not item.get('epub') for item in draft['capitole']):
+            raise AdminOperationError('Adaugă text, imagini, PDF, EPUB sau video în fiecare capitol înainte de publicare.')
         current, chapters = self._snapshot(book)
         base = revision.versiune_baza
         # Reviziile existente dinaintea funcției PDF nu aveau acest câmp.
         comparable_base = {**base, 'capitole': [
-            {'ebook': None, 'video': None, **chapter} for chapter in base['capitole']
+            {'ebook': None, 'video': None, 'epub': None, **chapter} for chapter in base['capitole']
         ]}
         if current != comparable_base:
             raise AdminOperationError('Versiunea publicată s-a schimbat între timp. Revizia nu poate fi publicată automat.')

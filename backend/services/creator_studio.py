@@ -8,10 +8,10 @@ from sqlalchemy.exc import IntegrityError
 
 try:
     from ..crud import AdminOperationError
-    from ..models import Capitole, Carti, EbookCapitol, ImaginiCapitol, ProfilAutor, Utilizatori, VideoCapitol
+    from ..models import Capitole, Carti, EbookCapitol, EpubCapitol, ImaginiCapitol, ProfilAutor, Utilizatori, VideoCapitol
 except ImportError:
     from crud import AdminOperationError
-    from models import Capitole, Carti, EbookCapitol, ImaginiCapitol, ProfilAutor, Utilizatori, VideoCapitol
+    from models import Capitole, Carti, EbookCapitol, EpubCapitol, ImaginiCapitol, ProfilAutor, Utilizatori, VideoCapitol
 
 
 logger = logging.getLogger('uvicorn.error.ppaw.studio')
@@ -52,11 +52,14 @@ class CreatorStudio:
         video_chapter_ids = {row[0] for row in self.db.query(VideoCapitol.id_capitol).filter(
             VideoCapitol.id_capitol.in_([chapter.id for chapter in chapters]),
         ).all()}
+        epub_chapter_ids = {row[0] for row in self.db.query(EpubCapitol.id_capitol).filter(
+            EpubCapitol.id_capitol.in_([chapter.id for chapter in chapters]),
+        ).all()}
         if not book.titlu.strip() or any(
-            not chapter.titlu.strip() or (not chapter.continut.strip() and chapter.id not in image_chapter_ids and chapter.id not in ebook_chapter_ids and chapter.id not in video_chapter_ids)
+            not chapter.titlu.strip() or (not chapter.continut.strip() and chapter.id not in image_chapter_ids and chapter.id not in ebook_chapter_ids and chapter.id not in video_chapter_ids and chapter.id not in epub_chapter_ids)
             for chapter in chapters
         ):
-            raise AdminOperationError('Cartea și capitolele trebuie să aibă titlu, iar fiecare capitol trebuie să conțină text, imagini, PDF sau video.')
+            raise AdminOperationError('Cartea și capitolele trebuie să aibă titlu, iar fiecare capitol trebuie să conțină text, imagini, PDF, EPUB sau video.')
         now = datetime.now(UTC)
         book.stare = 'publicat'
         for chapter in chapters:
