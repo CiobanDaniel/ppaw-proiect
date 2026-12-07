@@ -17,8 +17,17 @@ class CategoryValidationError(ValueError):
 class CategoryService:
     """Business Layer injectat între rute și accesul SQLAlchemy la categorii."""
 
-    def __init__(self, repository: CategoriiAccessor):
+    def __init__(self, repository: CategoriiAccessor, cache=None):
         self._repository = repository
+        self._cache = cache
+
+    @staticmethod
+    def _snapshot(category):
+        if category is None:
+            return None
+        if isinstance(category, dict):
+            return dict(category)
+        return {'id': category.id, 'nume': category.nume, 'descriere': category.descriere}
 
     @staticmethod
     def _normalized_name(name: str) -> str:
@@ -28,10 +37,17 @@ class CategoryService:
         return normalized
 
     def get_all(self):
-        return self._repository.get_toate_categoriile()
+        if self._cache is None:
+            return self._repository.get_toate_categoriile()
+        return self._cache.get_or_load('categories:all', lambda: [
+            self._snapshot(item) for item in self._repository.get_toate_categoriile()
+        ])
 
     def get_by_id(self, category_id: int):
-        return self._repository.get_categorie_by_id(category_id)
+        if self._cache is None:
+            return self._repository.get_categorie_by_id(category_id)
+        return self._cache.get_or_load(f'categories:{category_id}', lambda: self._snapshot(
+            self._repository.get_categorie_by_id(category_id)))
 
     def create(self, name: str, description: Optional[str] = None):
         try:

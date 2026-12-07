@@ -1,6 +1,11 @@
 import unittest
+from unittest.mock import Mock
+
+from sqlalchemy import create_engine
 
 from backend.services.categories import CategoryService, CategoryValidationError
+from backend.services.memory_cache import MemoryCache, cache
+from backend.crud import SessionLocal
 
 
 class FakeCategoryRepository:
@@ -49,6 +54,27 @@ class CategoryServiceTests(unittest.TestCase):
         self.assertEqual(updated['nume'], 'Știință')
         self.assertEqual(self.service.delete(category['id']), updated)
         self.assertEqual(self.service.get_all(), [])
+
+    def test_reads_use_detached_snapshots(self):
+        repository = FakeCategoryRepository()
+        repository.add_categorie('Ficțiune', None)
+        repository.get_toate_categoriile = Mock(wraps=repository.get_toate_categoriile)
+        service = CategoryService(repository, MemoryCache())
+        service.get_all()[0]['nume'] = 'Modificat local'
+        self.assertEqual(service.get_all()[0]['nume'], 'Ficțiune')
+        repository.get_toate_categoriile.assert_called_once()
+
+    def test_application_session_commit_invalidates_cached_data(self):
+        engine = create_engine('sqlite://')
+        session = SessionLocal(bind=engine)
+        try:
+            cache.get_or_load('test', lambda: 'old')
+            session.commit()
+            self.assertEqual(cache.get_or_load('test', lambda: 'new'), 'new')
+        finally:
+            session.close()
+            engine.dispose()
+            cache.clear()
 
 
 if __name__ == '__main__':

@@ -1,21 +1,29 @@
 import datetime
 import os
-from sqlalchemy import create_engine, func, or_
+from sqlalchemy import create_engine, event, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 try:
     from .authorization import get_active_admin, list_active_admins
     from .models import Utilizatori, Carti
     from . import models as _models
+    from .services.memory_cache import cache
     import sys
     sys.modules.setdefault("models", _models)
 except ImportError:
     from authorization import get_active_admin, list_active_admins
     from models import Utilizatori, Carti
+    from services.memory_cache import cache
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg2://postgres:3903@localhost:5432/proiect_codefirst")
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
+@event.listens_for(SessionLocal, 'after_commit')
+def invalidate_local_cache_after_commit(session):
+    # Toate căile de scriere ale aplicației folosesc SessionLocal, inclusiv MVC și studio.
+    cache.clear()
 
 
 class AdminOperationError(Exception):
