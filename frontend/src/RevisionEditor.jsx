@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import ChapterContent from './ChapterContent'
 import RevisionImages from './RevisionImages'
+import RevisionEbook from './RevisionEbook'
 
 function sortedImages(revision) {
   return { ...revision, capitole: revision.capitole.map((chapter) => ({
@@ -94,6 +95,24 @@ export default function RevisionEditor({ book, onClose, onPublished }) {
     } catch (err) { setError(err.message); return false } finally { setBusy(false) }
   }
 
+  async function changePdf(key, file) {
+    setBusy(true); setError(''); setMessage('')
+    try {
+      let data
+      if (file) {
+        const form = new FormData()
+        form.append('fisier', file); form.append('versiune', revision.versiune); form.append('capitol_cheie', key)
+        const response = await fetch(`/api/studio/carti/${book.id}/revizie/ebook`, { method: 'POST', credentials: 'same-origin', body: form })
+        data = await response.json().catch(() => null)
+        if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : 'PDF-ul nu a putut fi încărcat.')
+      } else {
+        data = await request(book.id, '/ebook/stergere', { versiune: revision.versiune, capitol_cheie: key })
+      }
+      setRevision(sortedImages(data)); setMessage('PDF-ul a fost actualizat în revizia privată.')
+      return true
+    } catch (err) { setError(err.message); return false } finally { setBusy(false) }
+  }
+
   return <section className="draft-editor" aria-label="Revizie carte publicată">
     <h3>Revizie privată</h3>
     <p>Versiunea actuală rămâne vizibilă cititorilor până când publici revizia. Capitolele noi sunt gratuite și devin publice odată cu revizia.</p>
@@ -108,7 +127,7 @@ export default function RevisionEditor({ book, onClose, onPublished }) {
           <label>Titlu<input value={chapter.titlu} onChange={(event) => changeChapter(chapter.id ?? chapter.cheie_noua, 'titlu', event.target.value)} maxLength="150" required /></label>
           <label>Format<select value={chapter.format_continut} onChange={(event) => changeChapter(chapter.id ?? chapter.cheie_noua, 'format_continut', event.target.value)}><option value="text">Text simplu</option><option value="markdown">Text formatat</option></select></label>
           <label>Text<textarea value={chapter.continut} onChange={(event) => changeChapter(chapter.id ?? chapter.cheie_noua, 'continut', event.target.value)} maxLength="200000" rows="8" /></label>
-          {chapter.ebook && <p><a href={`/api/ebookuri/capitol/${chapter.id}`}>Descarcă PDF-ul publicat</a>. Modificarea fișierului PDF într-o revizie nu este încă disponibilă.</p>}
+          <RevisionEbook bookId={book.id} chapter={chapter} disabled={busy || dirty} onUpload={changePdf} onRemove={(key) => changePdf(key, null)} />
           {chapter.imagini.length > 0 && <p>Referințe disponibile: {chapter.imagini.map((image) => `[${image.sursa === 'revizie' ? 'imagine-noua' : 'imagine'}:${image.id}]`).join(' ')}</p>}
           <details><summary>Previzualizare</summary><ChapterContent content={chapter.continut} format={chapter.format_continut} images={chapter.imagini} /></details>
           <RevisionImages images={chapter.imagini} disabled={busy || dirty} onUpload={(file, alt) => uploadImage(chapter, file, alt)} onChange={(images) => changeChapter(chapter.id ?? chapter.cheie_noua, 'imagini', images)} />
