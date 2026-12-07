@@ -49,6 +49,16 @@ export default function DraftEditor({ book, onClose, onSaved }) {
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
 
+  async function publishBook() {
+    if (!window.confirm('Publici cartea și toate capitolele ei active? Capitolele noi din studio sunt gratuite; cele existente își păstrează setările de acces. Editarea în studio nu este încă disponibilă după publicare.')) return
+    setError(''); setMessage(''); setBusy(true)
+    try {
+      const updated = await request(`${book.id}/publicare`, { method: 'POST', body: '{}' })
+      onSaved(updated)
+      onClose()
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+
   return <section className="draft-editor" aria-label="Editare schiță">
     <h3>Editează schița</h3>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
@@ -67,6 +77,8 @@ export default function DraftEditor({ book, onClose, onSaved }) {
       <button className="primary-button" disabled={busy}>Salvează capitolul</button>
       {chapter && <button type="button" onClick={() => setChapter(null)}>Anulează editarea</button>}
     </form>
+    <p>La publicare, toate capitolele active devin vizibile. Capitolele noi din studio sunt gratuite; cele existente își păstrează setările de acces. Salvează modificările înainte de publicare.</p>
+    <button className="primary-button" type="button" disabled={busy} onClick={publishBook}>Publică această carte</button>
     <button type="button" onClick={onClose}>Închide editorul</button>
   </section>
 }
