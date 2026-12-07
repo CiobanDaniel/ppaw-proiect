@@ -46,6 +46,20 @@ export default function PublicCatalog({ language, t }) {
     }
   }
 
+  async function deblocheazaCapitol(capitol) {
+    if (!window.confirm(`${t('unlockConfirm')} ${capitol.cost_puncte} ${t('points')}?`)) return
+    setEroare('')
+    try {
+      const response = await fetch(`/api/v1/capitole/${capitol.id}/deblocare`, {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cost_puncte: capitol.cost_puncte }),
+      })
+      const data = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : t('unlockError'))
+      await citesteCapitol(capitol.id)
+    } catch (error) { setEroare(messageFrom(error)) }
+  }
+
   if (capitolCitit) {
     return (
       <main className="reader-shell">
@@ -54,7 +68,7 @@ export default function PublicCatalog({ language, t }) {
           <p className="eyebrow">{t('chapter')} {capitolCitit.numar_capitol}</p>
           <h1>{capitolCitit.titlu}</h1>
           <ChapterContent content={capitolCitit.continut} format={capitolCitit.format_continut} images={capitolCitit.imagini || []} />
-          {capitolCitit.are_ebook && <p><a href={`/api/ebookuri/capitol/${capitolCitit.id}`}>{t('downloadPdf')}</a></p>}
+          {capitolCitit.are_ebook && <p><a href={`/api/ebookuri/capitol/${capitolCitit.id}?vizualizare=true`} target="_blank" rel="noopener noreferrer">{t('viewPdf')}</a> · <a href={`/api/ebookuri/capitol/${capitolCitit.id}`}>{t('downloadPdf')}</a></p>}
           {capitolCitit.are_video && <video controls preload="metadata" style={{ maxWidth: '100%' }} src={`/api/video/capitol/${capitolCitit.id}`} />}
         </article>
       </main>
@@ -83,7 +97,7 @@ export default function PublicCatalog({ language, t }) {
             <ol>{carteSelectata.capitole.map((capitol) => (
               <li key={capitol.id}>
                 <div><strong>{capitol.numar_capitol}. {capitol.titlu}</strong><small>{capitol.este_gratuit ? t('guest') : `${capitol.cost_puncte} ${t('points')}`}</small></div>
-                {capitol.este_gratuit ? <button className="primary-button" onClick={() => citesteCapitol(capitol.id)}>{t('read')}</button> : <span className="locked">{t('locked')}</span>}
+                <div><button className="primary-button" onClick={() => citesteCapitol(capitol.id)}>{t('read')}</button>{!capitol.este_gratuit && <button type="button" onClick={() => deblocheazaCapitol(capitol)}>{t('unlock')}</button>}</div>
               </li>
             ))}</ol>
           )}
