@@ -2,7 +2,7 @@ from typing import Optional
 import datetime
 import decimal
 
-from sqlalchemy import Boolean, CheckConstraint, Column, Date, DateTime, ForeignKeyConstraint, Index, Integer, LargeBinary, Numeric, PrimaryKeyConstraint, String, Table, Text, UniqueConstraint, text
+from sqlalchemy import Boolean, CheckConstraint, Column, Date, DateTime, ForeignKeyConstraint, Index, Integer, JSON, LargeBinary, Numeric, PrimaryKeyConstraint, String, Table, Text, UniqueConstraint, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 class Base(DeclarativeBase):
@@ -201,6 +201,19 @@ class Carti(Base):
     capitole: Mapped[list['Capitole']] = relationship('Capitole', back_populates='carti')
     recenzii: Mapped[list['Recenzii']] = relationship('Recenzii', back_populates='carti')
     progres_lectura: Mapped[list['ProgresLectura']] = relationship('ProgresLectura', back_populates='carti')
+
+
+class RevizieCarte(Base):
+    __tablename__ = 'revizii_carti'
+    __table_args__ = (
+        ForeignKeyConstraint(['id_carte'], ['carti.id'], ondelete='CASCADE', name='revizii_carti_id_carte_fkey'),
+        PrimaryKeyConstraint('id_carte', name='revizii_carti_pkey'),
+    )
+
+    id_carte: Mapped[int] = mapped_column(Integer, primary_key=True)
+    versiune_baza: Mapped[dict] = mapped_column(JSON, nullable=False)
+    continut_schita: Mapped[dict] = mapped_column(JSON, nullable=False)
+    data_actualizarii: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
 
 
 class CereriRetragere(Base):
