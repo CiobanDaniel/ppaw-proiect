@@ -18,6 +18,7 @@ try:  # Compatibil cu `uvicorn backend.main:app` și `uvicorn main:app` din back
     from .authentication import authenticate_admin
     from .config import ADMIN_LEGACY_PREFIXES, ADMIN_PREFIX, FRONTEND_DIST_DIR
     from .creator_router import router as creator_router
+    from .studio_chapters_router import router as studio_chapters_router
     from .crud import SessionLocal
     from .models import Utilizatori
     from .public_catalog_router import public_catalog_router
@@ -31,6 +32,7 @@ except ImportError:
     from authentication import authenticate_admin
     from config import ADMIN_LEGACY_PREFIXES, ADMIN_PREFIX, FRONTEND_DIST_DIR
     from creator_router import router as creator_router
+    from studio_chapters_router import router as studio_chapters_router
     from crud import SessionLocal
     from models import Utilizatori
     from public_catalog_router import public_catalog_router
@@ -40,6 +42,7 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(api_router)
 app.include_router(account_router)
 app.include_router(creator_router)
+app.include_router(studio_chapters_router)
 app.include_router(public_catalog_router)
 app.include_router(admin_router)
 
