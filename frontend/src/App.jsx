@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import Account from './Account'
 
 const API_URL = '/api/v1'
 const ADMIN_CATEGORIES_PATH = '/admin/categorii-api'
@@ -236,7 +237,7 @@ function PublicCatalog() {
 }
 
 function App() {
-  return window.location.pathname === ADMIN_CATEGORIES_PATH ? <CategoryManager /> : <PublicCatalog />
+  return window.location.pathname === ADMIN_CATEGORIES_PATH ? <CategoryManager /> : <><Account /><PublicCatalog /></>
 }
 
 export default App
