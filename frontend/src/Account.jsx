@@ -26,6 +26,12 @@ export default function Account() {
     accountRequest('/me').then((data) => setUser(data.utilizator)).catch(() => setError('Sesiunea nu a putut fi verificată.'))
   }, [])
 
+  useEffect(() => {
+    const updatePoints = (event) => setUser((previous) => previous ? { ...previous, puncte: event.detail } : previous)
+    window.addEventListener('creatorhub:points', updatePoints)
+    return () => window.removeEventListener('creatorhub:points', updatePoints)
+  }, [])
+
   async function submit(event) {
     event.preventDefault()
     setError('')
@@ -93,7 +99,7 @@ export default function Account() {
   }
 
   return <section className="account-bar" aria-label="Contul meu">
-    {user ? <div className="account-actions"><span>Salut, {user.nume_utilizator}</span><button type="button" onClick={() => setShowStudio((open) => !open)}>Studioul meu</button><button type="button" onClick={loadLibrary}>Biblioteca mea</button><button type="button" onClick={loadFinance}>Veniturile mele</button>{user.este_admin && <a href="/admin">Administrare</a>}<button type="button" onClick={logout}>Ieșire</button></div> :
+    {user ? <div className="account-actions"><span>Salut, {user.nume_utilizator} · {user.puncte} puncte</span><button type="button" onClick={() => setShowStudio((open) => !open)}>Studioul meu</button><button type="button" onClick={loadLibrary}>Biblioteca mea</button><button type="button" onClick={loadFinance}>Veniturile mele</button>{user.este_admin && <a href="/admin">Administrare</a>}<button type="button" onClick={logout}>Ieșire</button></div> :
       <div className="account-actions"><button type="button" onClick={() => { setMode('login'); setError('') }}>Autentificare</button><button type="button" onClick={() => { setMode('register'); setError('') }}>Creează cont</button></div>}
     {message && <p role="status">{message}</p>}
     {error && <p role="alert">{error}</p>}
