@@ -13,6 +13,7 @@ Creator Hub este un MVP database-first pentru o platformă de tip creator. Aplic
 - Înregistrare și autentificare pentru contul comun; creatorii își pot consulta soldul și cererile de retragere din interfața publică.
 - Studioul personal permite utilizatorilor autentificați să creeze și să editeze schițe private de cărți și capitole; prima schiță creează profilul de creator nevalidat.
 - Editorul de capitole acceptă text simplu sau un subset de Markdown: titluri (`#` până la `###` la începutul liniei), bold (`**text**`), italic (`*text*`), citate (`>`) și elemente de listă (`-`). Previzualizarea și reader-ul afișează HTML-ul introdus ca text.
+- Un capitol poate avea până la 30 imagini PNG, JPEG sau WebP, de maximum 5 MiB fiecare. Imaginile sunt stocate în PostgreSQL și afișate în ordinea încărcării, după text; prima versiune nu oferă încă reordonare, ștergere sau intercalare în text.
 
 ## Structură
 
@@ -144,5 +145,7 @@ După actualizarea codului, rulează întotdeauna migrările înainte de pornire
 ```
 
 Migrarea `f8b4e1d3c729` adaugă formatul conținutului capitolelor. Capitolele existente rămân text simplu; formatul poate fi schimbat explicit la editare. Acesta este un subset de Markdown, fără linkuri, imagini sau HTML încorporat.
+
+Migrarea `c7f3b2a19d54` adaugă imaginile ordonate în `imagini_capitol`; fișierele sunt incluse în backupul bazei de date. Doar autorul poate vedea imaginile schițelor sale. Publicul poate accesa imaginile capitolelor publicate și gratuite. Tipul imaginii este verificat după semnătură; această versiune demonstrativă nu reprocesează imaginile sau scanează conținutul încărcat.
 
 Pentru istoricul proiectului, păstrează commiturile mici și tematice, cu cel mult cinci fișiere per commit. Push-ul și PR-ul se fac după verificarea locală a tuturor commiturilor.
