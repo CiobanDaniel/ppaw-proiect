@@ -10,12 +10,12 @@ try:
     from .access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, set_access_cookie
     from .api_dependencies import get_db
     from .catalog_service import CapitolBlocatError, CatalogPublicService
-    from .models import ImaginiCapitol
+    from .models import EbookCapitol, ImaginiCapitol
 except ImportError:
     from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, set_access_cookie
     from api_dependencies import get_db
     from catalog_service import CapitolBlocatError, CatalogPublicService
-    from models import ImaginiCapitol
+    from models import EbookCapitol, ImaginiCapitol
 
 
 public_catalog_router = APIRouter(prefix='/api/v1', tags=['Catalog public'])
@@ -52,6 +52,7 @@ class CapitolCitireSchema(BaseModel):
     continut: str
     format_continut: str
     imagini: list[ImagineCapitolSchema]
+    are_ebook: bool
 
 
 def serialize_carte(carte, include_capitole: bool = False) -> CarteCatalogSchema:
@@ -131,4 +132,5 @@ def citeste_capitol_gratuit(
         format_continut=capitol.format_continut,
         imagini=[ImagineCapitolSchema(id=image.id, pozitie=image.pozitie,
                                       text_alternativ=image.text_alternativ) for image in images],
+        are_ebook=db.query(EbookCapitol.id_capitol).filter(EbookCapitol.id_capitol == capitol.id).first() is not None,
     )
