@@ -354,6 +354,7 @@ class Capitole(Base):
         CheckConstraint('numar_capitol >= 1', name='capitole_numar_pozitiv_check'),
         CheckConstraint('cost_puncte >= 0', name='capitole_cost_pozitiv_check'),
         CheckConstraint("stare IN ('ciorna', 'publicat')", name='capitole_stare_check'),
+        CheckConstraint("format_continut IN ('text', 'markdown')", name='capitole_format_continut_check'),
         ForeignKeyConstraint(['id_carte'], ['carti.id'], ondelete='CASCADE', name='capitole_id_carte_fkey'),
         PrimaryKeyConstraint('id', name='capitole_pkey'),
         Index('uq_capitole_carte_numar_activ', 'id_carte', 'numar_capitol', unique=True, postgresql_where=text('NOT este_sters')),
@@ -364,6 +365,7 @@ class Capitole(Base):
     numar_capitol: Mapped[int] = mapped_column(Integer, nullable=False)
     titlu: Mapped[str] = mapped_column(String(150), nullable=False)
     continut: Mapped[str] = mapped_column(Text, nullable=False)
+    format_continut: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'text'"))
     id_carte: Mapped[Optional[int]] = mapped_column(Integer)
     este_gratuit: Mapped[Optional[bool]] = mapped_column(Boolean, server_default=text('false'))
     cost_puncte: Mapped[Optional[int]] = mapped_column(Integer, server_default=text('0'))
