@@ -116,7 +116,7 @@ Ambele comenzi sunt suportate.
 - `/api/cont/inregistrare`, `/api/cont/login`, `/api/cont/logout` și `/api/cont/me` gestionează contul și sesiunea comună.
 - `/api/cont/finante` și operațiile sale folosesc exclusiv utilizatorul din sesiunea curentă; retragerea este disponibilă creatorilor verificați.
 - Endpointurile `/api/studio/carti` listează lucrările proprii și permit crearea și editarea schițelor. Publicarea cere cel puțin un capitol cu text sau imagini și publică toate capitolele active ale cărții într-o singură tranzacție. Capitolele noi create în studio sunt gratuite; cele existente își păstrează setările de acces.
-- Cărțile publicate pot avea o revizie privată în `revizii_carti`. Autorul poate edita titlul, descrierea și textul capitolelor existente, poate adăuga capitole text noi și poate reordona sau elimina imaginile existente. Eliminarea imaginilor devine definitivă la publicarea reviziei. Dacă versiunea publică sau revizia se schimbă în altă sesiune, publicarea este blocată; resetarea la versiunea publicată înlocuiește revizia după confirmare. Încărcarea imaginilor noi și ștergerea capitolelor publicate din revizie nu sunt încă disponibile.
+- Cărțile publicate pot avea o revizie privată în `revizii_carti`. Autorul poate edita textul și imaginile capitolelor existente și poate adăuga capitole noi. Imaginile noi sunt private până la publicarea reviziei; eliminarea imaginilor publicate devine definitivă la publicare. Dacă versiunea publică sau revizia se schimbă în altă sesiune, publicarea este blocată; resetarea la versiunea publicată înlocuiește revizia după confirmare. Ștergerea capitolelor publicate din revizie nu este încă disponibilă.
 
 După modificări în frontend rulează `npm run build` în directorul `frontend`, apoi repornește aplicația. Verificarea creatorilor este demonstrativă; nu există încă integrare cu o bancă sau cu un serviciu de verificare a identității.
 
@@ -150,6 +150,8 @@ Migrarea `f8b4e1d3c729` adaugă formatul conținutului capitolelor. Capitolele e
 Migrarea `c7f3b2a19d54` adaugă imaginile ordonate în `imagini_capitol`; fișierele sunt incluse în backupul bazei de date. Doar autorul poate vedea imaginile schițelor sale. Publicul poate accesa imaginile capitolelor publicate și gratuite. Tipul imaginii este verificat după semnătură; această versiune demonstrativă nu reprocesează imaginile sau scanează conținutul încărcat.
 
 Migrarea `d5c8a9e31f72` adaugă reviziile private pentru cărțile publicate; versiunea publică rămâne disponibilă până la publicarea reviziei.
+
+Migrarea `f48c2a8b7e91` adaugă stocarea privată pentru imaginile noi din revizii. Salvează revizia înainte de încărcare; la publicare fișierele și referințele lor sunt transferate atomic în capitole. Resetarea reviziei elimină fișierele private ale acesteia.
 
 Testul opțional PostgreSQL rulează fluxul de schiță și publicare într-o tranzacție anulată la final: setează `$env:PPAW_TEST_POSTGRES='1'`, apoi rulează `.\.venv\Scripts\python.exe -m unittest tests.test_postgres_workflow -v`.
 
