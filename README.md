@@ -10,6 +10,7 @@ Creator Hub este un MVP database-first pentru o platformă de tip creator. Aplic
 - Admin MVC: operații de administrare pentru conținut, comunitate, finanțe și sistem.
 - API REST: endpointuri Pydantic pentru categorii și catalogul public.
 - Documentație OpenAPI: disponibilă numai unui administrator autentificat.
+- Înregistrare și autentificare pentru contul comun; creatorii își pot consulta soldul și cererile de retragere din interfața publică.
 
 ## Structură
 
@@ -109,6 +110,10 @@ Ambele comenzi sunt suportate.
 - `/api/v1/capitole/{id}/citire` permite numai capitole gratuite și creează/actualizează sesiunea guest.
 - `GET /api/categorii` este disponibil pentru citire.
 - `POST`, `PUT` și `DELETE /api/categorii` cer o sesiune de administrator.
+- `/api/cont/inregistrare`, `/api/cont/login`, `/api/cont/logout` și `/api/cont/me` gestionează contul și sesiunea comună.
+- `/api/cont/finante` și operațiile sale folosesc exclusiv utilizatorul din sesiunea curentă; retragerea este disponibilă creatorilor verificați.
+
+După modificări în frontend rulează `npm run build` în directorul `frontend`, apoi repornește aplicația. Verificarea creatorilor este demonstrativă; nu există încă integrare cu o bancă sau cu un serviciu de verificare a identității.
 
 ## Git și fișiere locale
 

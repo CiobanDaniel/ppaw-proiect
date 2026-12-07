@@ -2,9 +2,13 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import MagicMock
+from unittest.mock import patch
+
+from fastapi import HTTPException
 
 from backend.access_sessions import AccessSessionService
 from backend.authentication import authenticate_user, hash_password
+from backend.account_router import require_user
 
 
 class AccountTests(unittest.TestCase):
@@ -42,6 +46,15 @@ class AccountTests(unittest.TestCase):
         AccessSessionService(db).authenticate_session('old-token', 2)
         self.assertIsNotNone(old.revocata_la)
         self.assertEqual(db.add.call_args.args[0].id_utilizator, 2)
+
+    @patch('backend.account_router.AccessSessionService')
+    def test_protected_account_route_rejects_missing_session(self, sessions):
+        sessions.return_value.get_active_session.return_value = None
+        db = MagicMock()
+        db.query.return_value.filter.return_value.first.return_value = None
+        with self.assertRaises(HTTPException) as exc:
+            require_user(SimpleNamespace(cookies={}), db)
+        self.assertEqual(exc.exception.status_code, 401)
 
 
 if __name__ == '__main__':
