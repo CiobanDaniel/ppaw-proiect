@@ -122,6 +122,16 @@ Ambele comenzi sunt suportate.
 
 După modificări în frontend rulează `npm run build` în directorul `frontend`, apoi repornește aplicația. Verificarea creatorilor este demonstrativă; nu există încă integrare cu o bancă sau cu un serviciu de verificare a identității.
 
+## Laboratorul 11: cache și loguri
+
+Serviciul `MemoryCache` este injectat în serviciul de categorii și în catalogul public. Sunt memorate lista și detaliile categoriilor și lista publică de cărți, ca date independente de sesiunile SQLAlchemy. Intrările expiră după 60 de secunde, iar cache-ul are maximum 512 intrări; aceste valori pot fi schimbate la construirea serviciului. Detaliile cărților, capitolele, verificările de acces și datele financiare sunt citite în continuare din baza de date.
+
+Orice commit reușit prin `SessionLocal` invalidează întregul cache local, inclusiv după adăugări, actualizări și ștergeri în MVC sau studio. Este o invalidare conservatoare: și modificările fără legătură cu catalogul golesc cache-ul. O citire începută înaintea invalidării nu poate repopula cache-ul cu vechea valoare. Cache-ul aparține unui singur proces; modificările făcute direct în DBeaver, prin altă aplicație sau în alt worker nu îl invalidează și pot rămâne invizibile până la expirarea intrărilor. Pentru mai multe procese ar fi necesar un mecanism de invalidare comun.
+
+Operațiile reușite de creare, actualizare și ștergere a categoriilor sunt înregistrate prin `logging`, cu identificatorul categoriei, în logul serverului Uvicorn, afișat în terminal. Conflictele de integritate interceptate de serviciu sunt înregistrate ca avertismente. Nu sunt incluse numele și descrierile categoriilor, parole sau conținut privat. Logurile nu sunt persistate automat într-un fișier.
+
+Rulează testele cu `.\.venv\Scripts\python.exe -m unittest discover -s tests`. Testul de integrare al cache-ului folosește o bază SQLite temporară în memorie și verifică invalidarea după creare, editare și ștergere.
+
 ## Git și fișiere locale
 
 `.gitignore` exclude artefactele locale: medii virtuale, `__pycache__`, fișiere `.pyc`, directoare `tmp/`, buildul React, `.env`, loguri și cache-uri de test. Nu adăuga manual `frontend/dist`, fișiere temporare sau cache-uri Python în commituri.
