@@ -115,7 +115,8 @@ Ambele comenzi sunt suportate.
 - `POST`, `PUT` și `DELETE /api/categorii` cer o sesiune de administrator.
 - `/api/cont/inregistrare`, `/api/cont/login`, `/api/cont/logout` și `/api/cont/me` gestionează contul și sesiunea comună.
 - `/api/cont/finante` și operațiile sale folosesc exclusiv utilizatorul din sesiunea curentă; retragerea este disponibilă creatorilor verificați.
-- Endpointurile `/api/studio/carti` listează lucrările proprii și permit crearea și editarea schițelor. Publicarea cere cel puțin un capitol cu text și publică toate capitolele active ale cărții într-o singură tranzacție. Capitolele noi create în studio sunt gratuite; cele existente își păstrează setările de acces. Editarea din studio după publicare nu este încă disponibilă.
+- Endpointurile `/api/studio/carti` listează lucrările proprii și permit crearea și editarea schițelor. Publicarea cere cel puțin un capitol cu text sau imagini și publică toate capitolele active ale cărții într-o singură tranzacție. Capitolele noi create în studio sunt gratuite; cele existente își păstrează setările de acces.
+- Cărțile publicate pot avea o revizie privată în `revizii_carti`. Autorul poate edita titlul, descrierea și textul capitolelor existente, apoi publică explicit modificările. Dacă versiunea publică sau revizia se schimbă în altă sesiune, publicarea este blocată; resetarea la versiunea publicată înlocuiește revizia după confirmare. Imaginile și capitolele nu pot fi adăugate sau șterse din revizie în această etapă.
 
 După modificări în frontend rulează `npm run build` în directorul `frontend`, apoi repornește aplicația. Verificarea creatorilor este demonstrativă; nu există încă integrare cu o bancă sau cu un serviciu de verificare a identității.
 
@@ -147,6 +148,8 @@ După actualizarea codului, rulează întotdeauna migrările înainte de pornire
 Migrarea `f8b4e1d3c729` adaugă formatul conținutului capitolelor. Capitolele existente rămân text simplu; formatul poate fi schimbat explicit la editare. Acesta este un subset de Markdown, fără linkuri, imagini sau HTML încorporat.
 
 Migrarea `c7f3b2a19d54` adaugă imaginile ordonate în `imagini_capitol`; fișierele sunt incluse în backupul bazei de date. Doar autorul poate vedea imaginile schițelor sale. Publicul poate accesa imaginile capitolelor publicate și gratuite. Tipul imaginii este verificat după semnătură; această versiune demonstrativă nu reprocesează imaginile sau scanează conținutul încărcat.
+
+Migrarea `d5c8a9e31f72` adaugă reviziile private pentru cărțile publicate; versiunea publică rămâne disponibilă până la publicarea reviziei.
 
 Testul opțional PostgreSQL rulează fluxul de schiță și publicare într-o tranzacție anulată la final: setează `$env:PPAW_TEST_POSTGRES='1'`, apoi rulează `.\.venv\Scripts\python.exe -m unittest tests.test_postgres_workflow -v`.
 

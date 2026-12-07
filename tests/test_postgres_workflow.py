@@ -8,7 +8,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from backend.chapter_images import ImageOrder, reorder_images
-from backend.crud import DATABASE_URL
+from backend.crud import DATABASE_URL, AdminOperationError
 from backend.models import ImaginiCapitol, Utilizatori
 from backend.services.creator_studio import CreatorStudio
 from backend.services.book_revisions import BookRevisions
@@ -58,6 +58,13 @@ class PostgreSQLWorkflowTests(unittest.TestCase):
         revisions.publish(user.id, book.id, saved['versiune'])
         self.assertEqual(self.db.execute(text('select titlu from carti where id = :id'), {'id': book.id}).scalar_one(), 'Titlu revizuit')
         self.assertEqual(self.db.execute(text('select continut from capitole where id = :id'), {'id': chapter.id}).scalar_one(), 'Text revizuit')
+        later = revisions.open(user.id, book.id)
+        self.db.execute(text('update carti set descriere = :description where id = :id'),
+                        {'description': 'Schimbare externă', 'id': book.id})
+        self.db.expire_all()
+        with self.assertRaises(AdminOperationError):
+            revisions.publish(user.id, book.id, later['versiune'])
+        self.assertEqual(self.db.execute(text('select descriere from carti where id = :id'), {'id': book.id}).scalar_one(), 'Schimbare externă')
 
 
 if __name__ == '__main__':
