@@ -32,3 +32,9 @@ nav span, .section-heading > span, small { color: #b7cbc4; font-size: .88rem; }
 .formatted-space { height: .8rem; }
 .chapter-image { display: block; max-width: 100%; height: auto; margin: 0 auto; }
 .image-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.catalog-tools { display: grid; gap: 1rem; margin-bottom: 2rem; }
+.search-field { color: #31564a; font-size: .9rem; font-weight: 700; max-width: 460px; }
+.search-field input { border: 1px solid #b9cac2; border-radius: 8px; display: block; font: inherit; margin-top: .4rem; padding: .7rem .8rem; width: 100%; }
+.category-filters { display: flex; flex-wrap: wrap; gap: .55rem; }
+.filter-button { background: #fff; border: 1px solid #b9cac2; border-radius: 999px; color: #31564a; cursor: pointer; font: inherit; padding: .42rem .8rem; }
+.filter-button:hover, .filter-button.active { background: #186a5d; border-color: #186a5d; color: #fff; }

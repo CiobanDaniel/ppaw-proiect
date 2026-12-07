@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 import Account from './Account'
 import ChapterContent from './ChapterContent'
@@ -138,6 +138,8 @@ function PublicCatalog() {
   const [capitolCitit, setCapitolCitit] = useState(null)
   const [incarca, setIncarca] = useState(true)
   const [eroare, setEroare] = useState('')
+  const [cautare, setCautare] = useState('')
+  const [categorieActiva, setCategorieActiva] = useState('__all__')
 
   useEffect(() => {
     requestJson('/carti')
@@ -145,6 +147,13 @@ function PublicCatalog() {
       .catch((error) => setEroare(messageFrom(error)))
       .finally(() => setIncarca(false))
   }, [])
+
+  const categorii = useMemo(() => ['__all__', ...new Set(carti.flatMap((carte) => carte.categorii))], [carti])
+  const cartiFiltrate = useMemo(() => {
+    const termen = cautare.trim().toLocaleLowerCase()
+    return carti.filter((carte) => (categorieActiva === '__all__' || carte.categorii.includes(categorieActiva)) &&
+      (!termen || `${carte.titlu} ${carte.autor || ''} ${carte.descriere || ''}`.toLocaleLowerCase().includes(termen)))
+  }, [carti, cautare, categorieActiva])
 
   async function deschideCarte(carteId) {
     setEroare('')
@@ -221,17 +230,18 @@ function PublicCatalog() {
         </div>
       </header>
       <section className="catalog" aria-labelledby="catalog-title">
-        <div className="section-heading"><div><p className="eyebrow">Catalog public</p><h2 id="catalog-title">Ce poți citi acum</h2></div><span>{carti.length} publicații</span></div>
+        <div className="section-heading"><div><p className="eyebrow">Catalog public</p><h2 id="catalog-title">Ce poți citi acum</h2></div><span>{cartiFiltrate.length} publicații</span></div>
         {eroare && <div className="notice error" role="alert">{eroare}</div>}
+        <div className="catalog-tools"><label className="search-field">Caută o carte sau un autor<input type="search" value={cautare} onChange={(event) => setCautare(event.target.value)} placeholder="De exemplu: mister" /></label><div className="category-filters" aria-label="Categorii">{categorii.map((categorie) => <button key={categorie} type="button" className={categorieActiva === categorie ? 'filter-button active' : 'filter-button'} onClick={() => setCategorieActiva(categorie)}>{categorie === '__all__' ? 'Toate' : categorie}</button>)}</div></div>
         {incarca ? <p className="loading">Se încarcă publicațiile…</p> : (
-          <div className="book-grid">{carti.map((carte) => (
+          <div className="book-grid">{cartiFiltrate.map((carte) => (
             <article className="book-card" key={carte.id}>
               <div className="book-cover" aria-hidden="true">{carte.url_imagine_coperta ? <img src={carte.url_imagine_coperta} alt="" /> : carte.titlu.slice(0, 2).toUpperCase()}</div>
               <div className="book-card-content"><p className="author">{carte.autor || 'Autor Creator Hub'}</p><h3>{carte.titlu}</h3><p>{carte.descriere || 'O publicație disponibilă în catalogul Creator Hub.'}</p><button className="text-button" onClick={() => deschideCarte(carte.id)}>Vezi cartea <span aria-hidden="true">→</span></button></div>
             </article>
           ))}</div>
         )}
-        {!incarca && carti.length === 0 && !eroare && <div className="notice">Catalogul nu are încă publicații.</div>}
+        {!incarca && cartiFiltrate.length === 0 && !eroare && <div className="notice">Nu am găsit publicații pentru filtrele alese.</div>}
       </section>
     </main>
   )
