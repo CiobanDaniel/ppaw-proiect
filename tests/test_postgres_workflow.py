@@ -107,9 +107,11 @@ class PostgreSQLWorkflowTests(unittest.TestCase):
         key = str(uuid.uuid4())
         payload = {'versiune': revision['versiune'], 'titlu': revision['titlu'], 'descriere': '', 'capitole': [
             {'id': chapter.id, 'titlu': chapter.titlu, 'continut': chapter.continut, 'format_continut': 'text'},
-            {'id': None, 'cheie_noua': key, 'numar': 2, 'titlu': 'Capitol nou', 'continut': 'Text', 'format_continut': 'markdown'},
+            {'id': None, 'cheie_noua': key, 'numar': 2, 'titlu': 'Capitol nou', 'continut': '', 'format_continut': 'markdown'},
         ]}
         saved = service.save(user.id, book.id, payload)
+        with self.assertRaises(AdminOperationError):
+            service.publish(user.id, book.id, saved['versiune'])
         png = b'\x89PNG\r\n\x1a\nimage'
         result = asyncio.run(upload_revision_image(
             book.id, SimpleNamespace(headers={}), UploadFile(file=io.BytesIO(png), filename='test.png'),

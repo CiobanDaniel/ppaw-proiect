@@ -118,8 +118,8 @@ class BookRevisions:
             valid_images = {image['id'] for image in ordered_images if image.get('sursa') != 'revizie'}
             staged_ids = {image['id'] for image in ordered_images if image.get('sursa') == 'revizie'}
             used_staged_ids.update(staged_ids)
-            if not chapter_title or (not item['continut'].strip() and not ordered_images):
-                raise AdminOperationError('Fiecare capitol are nevoie de titlu și de text sau imagini.')
+            if not chapter_title or (item.get('id') is not None and not item['continut'].strip() and not ordered_images):
+                raise AdminOperationError('Capitolul are nevoie de titlu și, dacă este publicat, de text sau imagini.')
             if not referenced_image_ids(item['continut'], item['format_continut']).issubset(valid_images) or not revision_image_ids(item['continut'], item['format_continut']).issubset(staged_ids):
                 raise AdminOperationError('Textul conține o imagine care nu aparține capitolului.')
             updated_chapters.append({**original, 'titlu': chapter_title, 'continut': item['continut'],
@@ -162,6 +162,8 @@ class BookRevisions:
         draft = revision.continut_schita
         if draft['versiune'] != expected_version:
             raise AdminOperationError('Revizia a fost modificată în altă sesiune. Redeschide-o înainte de publicare.')
+        if any(not item['continut'].strip() and not item['imagini'] for item in draft['capitole']):
+            raise AdminOperationError('Adaugă text sau imagini în fiecare capitol înainte de publicare.')
         current, chapters = self._snapshot(book)
         if current != revision.versiune_baza:
             raise AdminOperationError('Versiunea publicată s-a schimbat între timp. Revizia nu poate fi publicată automat.')
