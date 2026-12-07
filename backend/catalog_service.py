@@ -13,8 +13,19 @@ class CapitolBlocatError(Exception):
 
 
 class CatalogPublicService:
-    def __init__(self, db: Session):
+    def __init__(self, db: Session, cache=None):
         self.db = db
+        self.cache = cache
+
+    def get_catalog_snapshot(self):
+        def load():
+            return [{
+                'id': book.id, 'titlu': book.titlu, 'descriere': book.descriere,
+                'url_imagine_coperta': book.url_imagine_coperta,
+                'autor': book.utilizatori.nume_utilizator if book.utilizatori else None,
+                'categorii': [category.nume for category in book.categorii], 'capitole': [],
+            } for book in self.get_carti_publicate()]
+        return self.cache.get_or_load('catalog:books', load) if self.cache else load()
 
     def get_carti_publicate(self) -> list[Carti]:
         return self.db.query(Carti).options(

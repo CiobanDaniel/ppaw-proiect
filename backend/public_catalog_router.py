@@ -11,11 +11,13 @@ try:
     from .api_dependencies import get_db
     from .catalog_service import CapitolBlocatError, CatalogPublicService
     from .models import EbookCapitol, ImaginiCapitol
+    from .service_dependencies import get_cache
 except ImportError:
     from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, set_access_cookie
     from api_dependencies import get_db
     from catalog_service import CapitolBlocatError, CatalogPublicService
     from models import EbookCapitol, ImaginiCapitol
+    from service_dependencies import get_cache
 
 
 public_catalog_router = APIRouter(prefix='/api/v1', tags=['Catalog public'])
@@ -93,8 +95,8 @@ def asigura_sesiune(request: Request, response: Response, db: Session):
 
 
 @public_catalog_router.get('/carti', response_model=list[CarteCatalogSchema])
-def get_carti_publice(db: Session = Depends(get_db)):
-    return [serialize_carte(carte) for carte in CatalogPublicService(db).get_carti_publicate()]
+def get_carti_publice(db: Session = Depends(get_db), cache=Depends(get_cache)):
+    return CatalogPublicService(db, cache).get_catalog_snapshot()
 
 
 @public_catalog_router.get('/carti/{carte_id}', response_model=CarteCatalogSchema)
