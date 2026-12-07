@@ -38,3 +38,13 @@ nav span, .section-heading > span, small { color: #b7cbc4; font-size: .88rem; }
 .category-filters { display: flex; flex-wrap: wrap; gap: .55rem; }
 .filter-button { background: #fff; border: 1px solid #b9cac2; border-radius: 999px; color: #31564a; cursor: pointer; font: inherit; padding: .42rem .8rem; }
 .filter-button:hover, .filter-button.active { background: #186a5d; border-color: #186a5d; color: #fff; }
+.preferences-controls { align-items: center; background: #173b36; color: white; display: flex; flex-wrap: wrap; gap: .6rem; padding: .5rem max(1.5rem, calc((100% - 1200px) / 2)); }
+.preferences-controls label { display: flex; align-items: center; gap: .35rem; }
+.preferences-controls select, .preferences-controls button { border-radius: .4rem; border: 1px solid #dce5e0; padding: .35rem .55rem; background: white; color: #173b36; font: inherit; }
+:root[data-theme='dark'] body, :root[data-theme='dark'] .admin-api-shell { background: #14201d; color: #edf5f0; }
+:root[data-theme='dark'] .catalog, :root[data-theme='dark'] .detail-shell, :root[data-theme='dark'] .reader-shell { color: #edf5f0; }
+:root[data-theme='dark'] .book-card, :root[data-theme='dark'] .category-form, :root[data-theme='dark'] .category-list { background: #1d2c27; border-color: #466057; }
+:root[data-theme='dark'] .catalog h2, :root[data-theme='dark'] .catalog h3, :root[data-theme='dark'] .reader h1, :root[data-theme='dark'] .book-detail h1 { color: #edf5f0; }
+:root[data-theme='dark'] .book-card-content > p:not(.author), :root[data-theme='dark'] .description, :root[data-theme='dark'] .chapters > p, :root[data-theme='dark'] .reader-content, :root[data-theme='dark'] .loading { color: #c0d0c8; }
+:root[data-theme='dark'] .filter-button, :root[data-theme='dark'] .search-field input { background: #1d2c27; border-color: #466057; color: #edf5f0; }
+:root[data-theme='dark'] .filter-button.active { background: #186a5d; }
