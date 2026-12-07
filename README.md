@@ -102,6 +102,7 @@ Ambele comenzi sunt suportate.
 | [Platformă publică](http://127.0.0.1:8080/) | Public; catalog și capitole gratuite |
 | [Login admin](http://127.0.0.1:8080/admin/login) | Cont cu rol `admin` |
 | [MVC admin](http://127.0.0.1:8080/admin) | Sesiune admin |
+| [Loguri live](http://127.0.0.1:8080/admin/loguri) | Sesiune admin; evenimentele recente ale aplicației |
 | [Solduri autori](http://127.0.0.1:8080/admin/autori/finante) | Sesiune admin; verifică soldurile și rezervă retrageri pentru autorii activi |
 | [CRUD categorii](http://127.0.0.1:8080/admin/categorii-api) | Sesiune admin; consumă `GET`, `POST`, `PUT`, `DELETE` din `/api/categorii` |
 | [Swagger/OpenAPI](http://127.0.0.1:8080/admin/docs) | Sesiune admin; folosește același cookie ca MVC-ul |
@@ -129,6 +130,8 @@ Serviciul `MemoryCache` este injectat în serviciul de categorii și în catalog
 Orice commit reușit prin `SessionLocal` invalidează întregul cache local, inclusiv după adăugări, actualizări și ștergeri în MVC sau studio. Este o invalidare conservatoare: și modificările fără legătură cu catalogul golesc cache-ul. O citire începută înaintea invalidării nu poate repopula cache-ul cu vechea valoare. Cache-ul aparține unui singur proces; modificările făcute direct în DBeaver, prin altă aplicație sau în alt worker nu îl invalidează și pot rămâne invizibile până la expirarea intrărilor. Pentru mai multe procese ar fi necesar un mecanism de invalidare comun.
 
 Operațiile reușite de creare, actualizare și ștergere a categoriilor sunt înregistrate prin `logging`, cu identificatorul categoriei, în logul serverului Uvicorn, afișat în terminal. Conflictele de integritate interceptate de serviciu sunt înregistrate ca avertismente. Nu sunt incluse numele și descrierile categoriilor, parole sau conținut privat. Logurile nu sunt persistate automat într-un fișier.
+
+Pagina administrativă `Sistem → Loguri live` afișează evenimentele aplicative înregistrate explicit: operațiile pe categorii și publicarea cărților sau reviziilor. Se actualizează la două secunde și permite filtrarea, căutarea și pauza. Păstrează în memorie maximum 300 de evenimente ale procesului curent; acestea se pierd la repornire și nu includ automat toate mesajele Uvicorn, cererile HTTP sau evenimentele altor procese. Nu constituie un jurnal persistent de audit.
 
 Rulează testele cu `.\.venv\Scripts\python.exe -m unittest discover -s tests`. Testul de integrare al cache-ului folosește o bază SQLite temporară în memorie și verifică invalidarea după creare, editare și ștergere.
 
