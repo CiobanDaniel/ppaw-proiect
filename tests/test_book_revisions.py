@@ -31,7 +31,7 @@ class BookRevisionTests(unittest.TestCase):
 
     def test_publication_refuses_changed_public_version(self):
         db = MagicMock()
-        db.get.return_value = SimpleNamespace(continut_schita={'versiune': 1}, versiune_baza={'titlu': 'Veche'})
+        db.get.return_value = SimpleNamespace(continut_schita={'versiune': 1, 'capitole': []}, versiune_baza={'titlu': 'Veche'})
         service = BookRevisions(db)
         with patch.object(service, '_book', return_value=SimpleNamespace(id=1)), patch.object(service, '_snapshot', return_value=({'titlu': 'Schimbată'}, [])):
             with self.assertRaises(AdminOperationError):
