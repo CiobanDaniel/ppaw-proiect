@@ -41,6 +41,13 @@ class CreatorStudioTests(unittest.TestCase):
         self.assertEqual((profile.id_utilizator, profile.stare_creator), (42, 'nevalidat'))
         db.commit.assert_called_once()
 
+    def test_update_does_not_change_missing_or_foreign_draft(self):
+        db = MagicMock()
+        db.get.return_value = SimpleNamespace(stare_creator='activ')
+        db.query.return_value.filter.return_value.with_for_update.return_value.first.return_value = None
+        self.assertIsNone(CreatorStudio(db).update_draft(42, 100, 'Titlu', ''))
+        db.commit.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()

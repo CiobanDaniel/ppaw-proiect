@@ -1,6 +1,6 @@
 """API-ul studioului personal de creator."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
@@ -37,4 +37,12 @@ def my_books(user: Utilizatori = Depends(require_user), db: Session = Depends(ge
 @router.post('/carti', status_code=201)
 def create_draft(payload: DraftData, user: Utilizatori = Depends(require_user), db: Session = Depends(get_db)):
     book = CreatorStudio(db).create_draft(user.id, payload.titlu, payload.descriere)
+    return serialize_book(book)
+
+
+@router.post('/carti/{book_id}')
+def update_draft(book_id: int, payload: DraftData, user: Utilizatori = Depends(require_user), db: Session = Depends(get_db)):
+    book = CreatorStudio(db).update_draft(user.id, book_id, payload.titlu, payload.descriere)
+    if not book:
+        raise HTTPException(404, 'Schița nu există sau nu poate fi modificată.')
     return serialize_book(book)

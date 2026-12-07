@@ -20,6 +20,29 @@ class CreatorStudio:
             Carti.id_autor == user_id, Carti.este_sters.is_(False),
         ).order_by(Carti.id.desc()).all()
 
+    def update_draft(self, user_id, book_id, title, description):
+        title = title.strip()
+        if not title:
+            raise AdminOperationError('Titlul este obligatoriu.')
+        profile = self.db.get(ProfilAutor, user_id)
+        if not profile or profile.stare_creator == 'suspendat':
+            raise AdminOperationError('Profilul de creator nu permite modificări.')
+        book = self.db.query(Carti).filter(
+            Carti.id == book_id, Carti.id_autor == user_id,
+            Carti.este_sters.is_(False), Carti.stare == 'ciorna',
+        ).with_for_update().first()
+        if not book:
+            return None
+        book.titlu = title
+        book.descriere = description.strip()
+        try:
+            self.db.commit()
+        except IntegrityError as exc:
+            self.db.rollback()
+            raise AdminOperationError('Ai deja o carte activă cu acest titlu.') from exc
+        self.db.refresh(book)
+        return book
+
     def create_draft(self, user_id, title, description):
         title = title.strip()
         if not title:
