@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
 import ChapterContent from './ChapterContent'
+import RevisionImages from './RevisionImages'
+
+function sortedImages(revision) {
+  return { ...revision, capitole: revision.capitole.map((chapter) => ({
+    ...chapter, imagini: [...chapter.imagini].sort((a, b) => a.pozitie - b.pozitie),
+  })) }
+}
 
 async function request(bookId, path, body = {}) {
   const response = await fetch(`/api/studio/carti/${bookId}/revizie${path}`, {
@@ -19,7 +26,7 @@ export default function RevisionEditor({ book, onClose, onPublished }) {
 
   useEffect(() => {
     let active = true
-    request(book.id, '').then((data) => { if (active) setRevision(data) })
+    request(book.id, '').then((data) => { if (active) setRevision(sortedImages(data)) })
       .catch((err) => { if (active) setError(err.message) })
     return () => { active = false }
   }, [book.id])
@@ -47,14 +54,14 @@ export default function RevisionEditor({ book, onClose, onPublished }) {
     setBusy(true); setError(''); setMessage('')
     try {
       const payload = { versiune: revision.versiune, titlu: revision.titlu, descriere: revision.descriere,
-        capitole: revision.capitole.map(({ id, cheie_noua, numar, titlu, continut, format_continut }) => ({ id, cheie_noua, numar, titlu, continut, format_continut })) }
+        capitole: revision.capitole.map(({ id, cheie_noua, numar, titlu, continut, format_continut, imagini }) => ({ id, cheie_noua, numar, titlu, continut, format_continut, imagini_ids: imagini.map((image) => image.id) })) }
       const saved = await request(book.id, '/salvare', payload)
-      setRevision(saved); setDirty(false); setMessage('Revizia a fost salvată. Cititorii văd în continuare versiunea publicată.')
+      setRevision(sortedImages(saved)); setDirty(false); setMessage('Revizia a fost salvată. Cititorii văd în continuare versiunea publicată.')
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
 
   async function publish() {
-    if (dirty || !window.confirm('Publici revizia salvată? Cititorii vor vedea noua versiune.')) return
+    if (dirty || !window.confirm('Publici revizia salvată? Cititorii vor vedea noua versiune, iar imaginile eliminate vor fi șterse definitiv.')) return
     setBusy(true); setError('')
     try {
       const published = await request(book.id, '/publicare', { versiune: revision.versiune })
@@ -67,7 +74,7 @@ export default function RevisionEditor({ book, onClose, onPublished }) {
     setBusy(true); setError(''); setMessage('')
     try {
       const current = await request(book.id, '/resetare', { versiune: revision.versiune })
-      setRevision(current); setDirty(false); setMessage('Revizia a fost resetată la versiunea publicată.')
+      setRevision(sortedImages(current)); setDirty(false); setMessage('Revizia a fost resetată la versiunea publicată.')
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
 
@@ -87,6 +94,7 @@ export default function RevisionEditor({ book, onClose, onPublished }) {
           <label>Text<textarea value={chapter.continut} onChange={(event) => changeChapter(chapter.id ?? chapter.cheie_noua, 'continut', event.target.value)} maxLength="200000" rows="8" /></label>
           {chapter.imagini.length > 0 && <p>Referințe disponibile: {chapter.imagini.map((image) => `[imagine:${image.id}]`).join(' ')}</p>}
           <details><summary>Previzualizare</summary><ChapterContent content={chapter.continut} format={chapter.format_continut} images={chapter.imagini} /></details>
+          {chapter.id && <RevisionImages images={chapter.imagini} onChange={(images) => changeChapter(chapter.id, 'imagini', images)} />}
           {!chapter.id && <button type="button" onClick={() => { setRevision((previous) => ({ ...previous, capitole: previous.capitole.filter((item) => item.cheie_noua !== chapter.cheie_noua) })); setDirty(true) }}>Elimină capitolul nou din revizie</button>}
         </fieldset>)}
         <button type="button" onClick={addChapter}>Adaugă capitol în revizie</button>
