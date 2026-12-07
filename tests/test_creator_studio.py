@@ -61,14 +61,15 @@ class CreatorStudioTests(unittest.TestCase):
 
     def test_publish_sets_book_chapters_and_creator_atomically(self):
         db = MagicMock()
-        book_query, profile_query, chapter_query = MagicMock(), MagicMock(), MagicMock()
-        db.query.side_effect = [book_query, profile_query, chapter_query]
+        book_query, profile_query, chapter_query, image_query = MagicMock(), MagicMock(), MagicMock(), MagicMock()
+        db.query.side_effect = [book_query, profile_query, chapter_query, image_query]
         book = SimpleNamespace(titlu='Carte', stare='ciorna')
         profile = SimpleNamespace(stare_creator='nevalidat', data_activarii=None, ultima_publicare_la=None)
-        chapter = SimpleNamespace(titlu='Capitol', continut='Text', stare='ciorna')
+        chapter = SimpleNamespace(id=3, titlu='Capitol', continut='Text', stare='ciorna')
         book_query.filter.return_value.with_for_update.return_value.first.return_value = book
         profile_query.filter.return_value.with_for_update.return_value.first.return_value = profile
         chapter_query.filter.return_value.order_by.return_value.with_for_update.return_value.all.return_value = [chapter]
+        image_query.filter.return_value.distinct.return_value.all.return_value = []
         self.assertIs(CreatorStudio(db).publish_draft(1, 2), book)
         self.assertEqual((book.stare, chapter.stare, profile.stare_creator), ('publicat', 'publicat', 'activ'))
         self.assertIsNotNone(profile.ultima_publicare_la)

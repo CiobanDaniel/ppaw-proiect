@@ -7,10 +7,10 @@ from sqlalchemy.exc import IntegrityError
 
 try:
     from ..crud import AdminOperationError
-    from ..models import Capitole, Carti, ProfilAutor, Utilizatori
+    from ..models import Capitole, Carti, ImaginiCapitol, ProfilAutor, Utilizatori
 except ImportError:
     from crud import AdminOperationError
-    from models import Capitole, Carti, ProfilAutor, Utilizatori
+    from models import Capitole, Carti, ImaginiCapitol, ProfilAutor, Utilizatori
 
 
 class CreatorStudio:
@@ -39,8 +39,14 @@ class CreatorStudio:
         ).order_by(Capitole.id).with_for_update().all()
         if not chapters:
             raise AdminOperationError('Adaugă cel puțin un capitol înainte de publicare.')
-        if not book.titlu.strip() or any(not chapter.titlu.strip() or not chapter.continut.strip() for chapter in chapters):
-            raise AdminOperationError('Cartea și toate capitolele trebuie să aibă titlu, iar capitolele trebuie să conțină text.')
+        image_chapter_ids = {row[0] for row in self.db.query(ImaginiCapitol.id_capitol).filter(
+            ImaginiCapitol.id_capitol.in_([chapter.id for chapter in chapters]),
+        ).distinct().all()}
+        if not book.titlu.strip() or any(
+            not chapter.titlu.strip() or (not chapter.continut.strip() and chapter.id not in image_chapter_ids)
+            for chapter in chapters
+        ):
+            raise AdminOperationError('Cartea și capitolele trebuie să aibă titlu, iar fiecare capitol trebuie să conțină text sau imagini.')
         now = datetime.now(UTC)
         book.stare = 'publicat'
         for chapter in chapters:
