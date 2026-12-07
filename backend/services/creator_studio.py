@@ -1,14 +1,16 @@
 """Schițele creatorilor, legate exclusiv de contul autentificat."""
 
+from datetime import UTC, datetime
+
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 try:
     from ..crud import AdminOperationError
-    from ..models import Carti, ProfilAutor, Utilizatori
+    from ..models import Capitole, Carti, ProfilAutor, Utilizatori
 except ImportError:
     from crud import AdminOperationError
-    from models import Carti, ProfilAutor, Utilizatori
+    from models import Capitole, Carti, ProfilAutor, Utilizatori
 
 
 class CreatorStudio:
@@ -19,6 +21,41 @@ class CreatorStudio:
         return self.db.query(Carti).filter(
             Carti.id_autor == user_id, Carti.este_sters.is_(False),
         ).order_by(Carti.id.desc()).all()
+
+    def publish_draft(self, user_id, book_id):
+        book = self.db.query(Carti).filter(
+            Carti.id == book_id, Carti.id_autor == user_id,
+            Carti.este_sters.is_(False), Carti.stare == 'ciorna',
+        ).with_for_update().first()
+        if not book:
+            return None
+        profile = self.db.query(ProfilAutor).filter(
+            ProfilAutor.id_utilizator == user_id,
+        ).with_for_update().first()
+        if not profile or profile.stare_creator == 'suspendat':
+            raise AdminOperationError('Profilul de creator nu permite publicarea.')
+        chapters = self.db.query(Capitole).filter(
+            Capitole.id_carte == book_id, Capitole.este_sters.is_(False),
+        ).order_by(Capitole.id).with_for_update().all()
+        if not chapters:
+            raise AdminOperationError('Adaugă cel puțin un capitol înainte de publicare.')
+        if not book.titlu.strip() or any(not chapter.titlu.strip() or not chapter.continut.strip() for chapter in chapters):
+            raise AdminOperationError('Cartea și toate capitolele trebuie să aibă titlu, iar capitolele trebuie să conțină text.')
+        now = datetime.now(UTC)
+        book.stare = 'publicat'
+        for chapter in chapters:
+            chapter.stare = 'publicat'
+        if profile.stare_creator != 'activ':
+            profile.stare_creator = 'activ'
+            profile.data_activarii = now
+        profile.ultima_publicare_la = now
+        try:
+            self.db.commit()
+        except IntegrityError as exc:
+            self.db.rollback()
+            raise AdminOperationError('Cartea nu a putut fi publicată.') from exc
+        self.db.refresh(book)
+        return book
 
     def update_draft(self, user_id, book_id, title, description):
         title = title.strip()

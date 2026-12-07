@@ -46,3 +46,11 @@ def update_draft(book_id: int, payload: DraftData, user: Utilizatori = Depends(r
     if not book:
         raise HTTPException(404, 'Schița nu există sau nu poate fi modificată.')
     return serialize_book(book)
+
+
+@router.post('/carti/{book_id}/publicare')
+def publish_draft(book_id: int, user: Utilizatori = Depends(require_user), db: Session = Depends(get_db)):
+    book = CreatorStudio(db).publish_draft(user.id, book_id)
+    if not book:
+        raise HTTPException(404, 'Schița nu există sau a fost deja publicată.')
+    return serialize_book(book)

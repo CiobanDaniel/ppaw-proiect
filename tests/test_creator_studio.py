@@ -48,6 +48,38 @@ class CreatorStudioTests(unittest.TestCase):
         self.assertIsNone(CreatorStudio(db).update_draft(42, 100, 'Titlu', ''))
         db.commit.assert_not_called()
 
+    def test_publish_requires_a_chapter(self):
+        db = MagicMock()
+        book_query, profile_query, chapter_query = MagicMock(), MagicMock(), MagicMock()
+        db.query.side_effect = [book_query, profile_query, chapter_query]
+        book_query.filter.return_value.with_for_update.return_value.first.return_value = SimpleNamespace(titlu='Carte', stare='ciorna')
+        profile_query.filter.return_value.with_for_update.return_value.first.return_value = SimpleNamespace(stare_creator='nevalidat')
+        chapter_query.filter.return_value.order_by.return_value.with_for_update.return_value.all.return_value = []
+        with self.assertRaises(AdminOperationError):
+            CreatorStudio(db).publish_draft(1, 2)
+        db.commit.assert_not_called()
+
+    def test_publish_sets_book_chapters_and_creator_atomically(self):
+        db = MagicMock()
+        book_query, profile_query, chapter_query = MagicMock(), MagicMock(), MagicMock()
+        db.query.side_effect = [book_query, profile_query, chapter_query]
+        book = SimpleNamespace(titlu='Carte', stare='ciorna')
+        profile = SimpleNamespace(stare_creator='nevalidat', data_activarii=None, ultima_publicare_la=None)
+        chapter = SimpleNamespace(titlu='Capitol', continut='Text', stare='ciorna')
+        book_query.filter.return_value.with_for_update.return_value.first.return_value = book
+        profile_query.filter.return_value.with_for_update.return_value.first.return_value = profile
+        chapter_query.filter.return_value.order_by.return_value.with_for_update.return_value.all.return_value = [chapter]
+        self.assertIs(CreatorStudio(db).publish_draft(1, 2), book)
+        self.assertEqual((book.stare, chapter.stare, profile.stare_creator), ('publicat', 'publicat', 'activ'))
+        self.assertIsNotNone(profile.ultima_publicare_la)
+        db.commit.assert_called_once()
+
+    def test_publish_cannot_access_another_authors_book(self):
+        db = MagicMock()
+        db.query.return_value.filter.return_value.with_for_update.return_value.first.return_value = None
+        self.assertIsNone(CreatorStudio(db).publish_draft(1, 99))
+        db.commit.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()
