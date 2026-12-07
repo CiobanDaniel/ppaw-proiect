@@ -216,6 +216,22 @@ class RevizieCarte(Base):
     data_actualizarii: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
 
 
+class ImagineRevizie(Base):
+    __tablename__ = 'imagini_revizii'
+    __table_args__ = (
+        ForeignKeyConstraint(['id_carte'], ['revizii_carti.id_carte'], ondelete='CASCADE', name='imagini_revizii_id_carte_fkey'),
+        PrimaryKeyConstraint('id', name='imagini_revizii_pkey'),
+        CheckConstraint("tip_mime IN ('image/png', 'image/jpeg', 'image/webp')", name='imagini_revizii_mime_check'),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id_carte: Mapped[int] = mapped_column(Integer, nullable=False)
+    capitol_cheie: Mapped[str] = mapped_column(String(50), nullable=False)
+    tip_mime: Mapped[str] = mapped_column(String(20), nullable=False)
+    date: Mapped[bytes] = mapped_column(LargeBinary, nullable=False, deferred=True)
+    text_alternativ: Mapped[str] = mapped_column(String(250), nullable=False, server_default=text("''"))
+
+
 class CereriRetragere(Base):
     __tablename__ = 'cereri_retragere'
     __table_args__ = (
