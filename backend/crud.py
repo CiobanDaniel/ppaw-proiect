@@ -436,26 +436,27 @@ class PlatiAccessor:
 
         tranzactie_puncte = None
         utilizator = None
-        if plata.scop_plata == 'achizitie_puncte':
+        if plata.scop_plata in {'achizitie_puncte', 'abonament'}:
             tranzactie_initiala = self.db.query(TranzactiiPuncte).filter(
                 TranzactiiPuncte.id_utilizator == plata.id_utilizator,
                 TranzactiiPuncte.tip_referinta == 'plata',
                 TranzactiiPuncte.id_referinta == plata.id,
                 TranzactiiPuncte.valoare > 0,
             ).first()
-            if not tranzactie_initiala:
+            if not tranzactie_initiala and plata.scop_plata == 'achizitie_puncte':
                 raise AdminOperationError("Plata nu are o achiziție de puncte asociată; rambursarea nu poate fi calculată sigur.")
-            utilizator = self.db.query(Utilizatori).filter(Utilizatori.id == plata.id_utilizator).with_for_update().first()
-            if not utilizator or (utilizator.puncte or 0) < tranzactie_initiala.valoare:
-                raise AdminOperationError("Utilizatorul nu mai are suficiente puncte pentru această rambursare simulată.")
-            tranzactie_puncte = TranzactiiPuncte(
-                valoare=-tranzactie_initiala.valoare,
-                tip_tranzactie='retragere',
-                motiv=f'Rambursare simulată plată #{plata.id}',
-                id_utilizator=plata.id_utilizator,
-                tip_referinta='rambursare_plata',
-                id_referinta=plata.id,
-            )
+            if tranzactie_initiala:
+                utilizator = self.db.query(Utilizatori).filter(Utilizatori.id == plata.id_utilizator).with_for_update().first()
+                if not utilizator or (utilizator.puncte or 0) < tranzactie_initiala.valoare:
+                    raise AdminOperationError("Utilizatorul nu mai are suficiente puncte pentru această rambursare simulată.")
+                tranzactie_puncte = TranzactiiPuncte(
+                    valoare=-tranzactie_initiala.valoare,
+                    tip_tranzactie='retragere',
+                    motiv=f'Rambursare simulată plată #{plata.id}',
+                    id_utilizator=plata.id_utilizator,
+                    tip_referinta='rambursare_plata',
+                    id_referinta=plata.id,
+                )
 
         plata.stare = 'rambursat'
         plata.id_admin_rambursare = admin.id
@@ -467,6 +468,10 @@ class PlatiAccessor:
         if abonament:
             abonament.stare = 'anulat'
             abonament.data_sfarsit = datetime.datetime.now(datetime.UTC)
+            cont = utilizator or self.db.query(Utilizatori).filter(Utilizatori.id == plata.id_utilizator).with_for_update().first()
+            if cont and cont.id_nivel_curent == abonament.id_nivel:
+                cont.id_nivel_curent = None
+                cont.expira_pro_la = None
         for venit in self.db.query(VenituriAutori).filter(
             VenituriAutori.id_plata_sursa == plata.id,
             VenituriAutori.este_anulat.is_(False),
