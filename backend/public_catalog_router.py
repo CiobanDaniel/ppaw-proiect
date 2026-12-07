@@ -10,13 +10,13 @@ try:
     from .access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, set_access_cookie
     from .api_dependencies import get_db
     from .catalog_service import CapitolBlocatError, CatalogPublicService
-    from .models import EbookCapitol, ImaginiCapitol
+    from .models import EbookCapitol, ImaginiCapitol, VideoCapitol
     from .service_dependencies import get_cache
 except ImportError:
     from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, set_access_cookie
     from api_dependencies import get_db
     from catalog_service import CapitolBlocatError, CatalogPublicService
-    from models import EbookCapitol, ImaginiCapitol
+    from models import EbookCapitol, ImaginiCapitol, VideoCapitol
     from service_dependencies import get_cache
 
 
@@ -55,6 +55,7 @@ class CapitolCitireSchema(BaseModel):
     format_continut: str
     imagini: list[ImagineCapitolSchema]
     are_ebook: bool
+    are_video: bool
 
 
 def serialize_carte(carte, include_capitole: bool = False) -> CarteCatalogSchema:
@@ -135,4 +136,5 @@ def citeste_capitol_gratuit(
         imagini=[ImagineCapitolSchema(id=image.id, pozitie=image.pozitie,
                                       text_alternativ=image.text_alternativ) for image in images],
         are_ebook=db.query(EbookCapitol.id_capitol).filter(EbookCapitol.id_capitol == capitol.id).first() is not None,
+        are_video=db.query(VideoCapitol.id_capitol).filter(VideoCapitol.id_capitol == capitol.id).first() is not None,
     )
