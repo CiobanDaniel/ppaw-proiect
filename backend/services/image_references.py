@@ -2,7 +2,7 @@
 
 import re
 
-IMAGE_REFERENCE = re.compile(r'^\[imagine:([1-9][0-9]*)\]\s*$', re.MULTILINE)
+IMAGE_REFERENCE = re.compile(r'^\[imagine:([1-9][0-9]{0,9})\][ \t\r]*$', re.MULTILINE)
 
 
 def referenced_image_ids(content: str, content_format: str) -> set[int]:

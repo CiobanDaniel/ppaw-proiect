@@ -16,9 +16,9 @@ export default function ChapterContent({ content, format, images = [] }) {
   if (format !== 'markdown') return <><div className="reader-content">{content}</div>{images.map((image) => renderImage(image, image.id))}</>
   const lines = content.split('\n')
   const imageMap = new Map(images.map((image) => [String(image.id), image]))
-  const referenced = new Set(lines.map((line) => /^\[imagine:([1-9][0-9]*)\]\s*$/.exec(line)?.[1]).filter(Boolean))
+  const referenced = new Set(lines.map((line) => /^\[imagine:([1-9][0-9]{0,9})\][ \t\r]*$/.exec(line)?.[1]).filter(Boolean))
   return <div className="formatted-content">{lines.map((line, index) => {
-    const imageRef = /^\[imagine:([1-9][0-9]*)\]\s*$/.exec(line)
+    const imageRef = /^\[imagine:([1-9][0-9]{0,9})\][ \t\r]*$/.exec(line)
     if (imageRef) {
       const image = imageMap.get(imageRef[1])
       return image ? renderImage(image, `inline-${index}`) : <p key={index}>Imagine indisponibilă.</p>
