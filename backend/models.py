@@ -216,6 +216,20 @@ class RevizieCarte(Base):
     data_actualizarii: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
 
 
+class EbookRevizie(Base):
+    __tablename__ = 'ebookuri_revizii'
+    __table_args__ = (
+        ForeignKeyConstraint(['id_carte'], ['revizii_carti.id_carte'], ondelete='CASCADE', name='ebookuri_revizii_id_carte_fkey'),
+        PrimaryKeyConstraint('id_carte', 'capitol_cheie', name='ebookuri_revizii_pkey'),
+        CheckConstraint('dimensiune > 0 AND dimensiune <= 20971520', name='ebookuri_revizii_dimensiune_check'),
+    )
+
+    id_carte: Mapped[int] = mapped_column(Integer, primary_key=True)
+    capitol_cheie: Mapped[str] = mapped_column(String(50), primary_key=True)
+    dimensiune: Mapped[int] = mapped_column(Integer, nullable=False)
+    date: Mapped[bytes] = mapped_column(LargeBinary, nullable=False, deferred=True)
+
+
 class ImagineRevizie(Base):
     __tablename__ = 'imagini_revizii'
     __table_args__ = (
