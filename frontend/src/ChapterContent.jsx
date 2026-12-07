@@ -9,18 +9,23 @@ function inline(text) {
 }
 
 function renderImage(image, key) {
-  return <figure key={key}><img className="chapter-image" src={`/api/imagini/${image.id}`} alt={image.text_alternativ} /></figure>
+  const url = image.sursa === 'revizie' ? `/api/studio/revizie-imagini/${image.id}` : `/api/imagini/${image.id}`
+  return <figure key={key}><img className="chapter-image" src={url} alt={image.text_alternativ} /></figure>
 }
 
 export default function ChapterContent({ content, format, images = [] }) {
-  if (format !== 'markdown') return <><div className="reader-content">{content}</div>{images.map((image) => renderImage(image, image.id))}</>
+  if (format !== 'markdown') return <><div className="reader-content">{content}</div>{images.map((image) => renderImage(image, `${image.sursa || 'public'}-${image.id}`))}</>
   const lines = content.split('\n')
-  const imageMap = new Map(images.map((image) => [String(image.id), image]))
-  const referenced = new Set(lines.map((line) => /^\[imagine:([1-9][0-9]{0,9})\][ \t\r]*$/.exec(line)?.[1]).filter(Boolean))
+  const imageMap = new Map(images.map((image) => [`${image.sursa === 'revizie' ? 'r' : 'p'}:${image.id}`, image]))
+  const reference = (line) => {
+    const match = /^\[(imagine|imagine-noua):([1-9][0-9]{0,9})\][ \t\r]*$/.exec(line)
+    return match ? `${match[1] === 'imagine' ? 'p' : 'r'}:${match[2]}` : null
+  }
+  const referenced = new Set(lines.map(reference).filter(Boolean))
   return <div className="formatted-content">{lines.map((line, index) => {
-    const imageRef = /^\[imagine:([1-9][0-9]{0,9})\][ \t\r]*$/.exec(line)
+    const imageRef = reference(line)
     if (imageRef) {
-      const image = imageMap.get(imageRef[1])
+      const image = imageMap.get(imageRef)
       return image ? renderImage(image, `inline-${index}`) : <p key={index}>Imagine indisponibilă.</p>
     }
     const heading = /^(#{1,3})\s+(.+)$/.exec(line)
@@ -31,5 +36,5 @@ export default function ChapterContent({ content, format, images = [] }) {
     if (line.startsWith('> ')) return <blockquote key={index}>{inline(line.slice(2))}</blockquote>
     if (line.startsWith('- ')) return <p className="formatted-list-item" key={index}>• {inline(line.slice(2))}</p>
     return line ? <p key={index}>{inline(line)}</p> : <div className="formatted-space" key={index} aria-hidden="true" />
-  })}{images.filter((image) => !referenced.has(String(image.id))).map((image) => renderImage(image, `remaining-${image.id}`))}</div>
+  })}{images.filter((image) => !referenced.has(`${image.sursa === 'revizie' ? 'r' : 'p'}:${image.id}`)).map((image) => renderImage(image, `remaining-${image.sursa || 'public'}-${image.id}`))}</div>
 }
