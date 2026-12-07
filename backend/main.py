@@ -27,6 +27,7 @@ try:  # Compatibil cu `uvicorn backend.main:app` și `uvicorn main:app` din back
     from .book_revisions_router import router as book_revisions_router
     from .revision_images import router as revision_images_router
     from .revision_ebooks import router as revision_ebooks_router
+    from .revision_media import router as revision_media_router
     from .studio_chapters_router import router as studio_chapters_router
     from .crud import SessionLocal
     from .models import Utilizatori
@@ -50,6 +51,7 @@ except ImportError:
     from book_revisions_router import router as book_revisions_router
     from revision_images import router as revision_images_router
     from revision_ebooks import router as revision_ebooks_router
+    from revision_media import router as revision_media_router
     from studio_chapters_router import router as studio_chapters_router
     from crud import SessionLocal
     from models import Utilizatori
@@ -69,6 +71,7 @@ app.include_router(library_router)
 app.include_router(book_revisions_router)
 app.include_router(revision_images_router)
 app.include_router(revision_ebooks_router)
+app.include_router(revision_media_router)
 app.include_router(studio_chapters_router)
 app.include_router(public_catalog_router)
 app.include_router(admin_router)

@@ -42,9 +42,9 @@ def get_target(db, user_id, book_id, key, version=None):
     return revision, target
 
 
-def update_revision(revision, key, metadata):
+def update_revision(revision, key, metadata, field='ebook'):
     draft = revision.continut_schita
-    chapters = [{**chapter, 'ebook': metadata} if chapter_key(chapter) == key else chapter
+    chapters = [{**chapter, field: metadata} if chapter_key(chapter) == key else chapter
                 for chapter in draft['capitole']]
     revision.continut_schita = {**draft, 'capitole': chapters, 'versiune': draft['versiune'] + 1}
     revision.data_actualizarii = datetime.now(UTC)
