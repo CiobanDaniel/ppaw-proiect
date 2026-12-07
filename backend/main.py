@@ -19,6 +19,7 @@ try:  # Compatibil cu `uvicorn backend.main:app` și `uvicorn main:app` din back
     from .config import ADMIN_LEGACY_PREFIXES, ADMIN_PREFIX, FRONTEND_DIST_DIR
     from .creator_router import router as creator_router
     from .chapter_images import router as chapter_images_router
+    from .chapter_ebooks import router as chapter_ebooks_router
     from .book_revisions_router import router as book_revisions_router
     from .revision_images import router as revision_images_router
     from .studio_chapters_router import router as studio_chapters_router
@@ -36,6 +37,7 @@ except ImportError:
     from config import ADMIN_LEGACY_PREFIXES, ADMIN_PREFIX, FRONTEND_DIST_DIR
     from creator_router import router as creator_router
     from chapter_images import router as chapter_images_router
+    from chapter_ebooks import router as chapter_ebooks_router
     from book_revisions_router import router as book_revisions_router
     from revision_images import router as revision_images_router
     from studio_chapters_router import router as studio_chapters_router
@@ -49,6 +51,7 @@ app.include_router(api_router)
 app.include_router(account_router)
 app.include_router(creator_router)
 app.include_router(chapter_images_router)
+app.include_router(chapter_ebooks_router)
 app.include_router(book_revisions_router)
 app.include_router(revision_images_router)
 app.include_router(studio_chapters_router)
