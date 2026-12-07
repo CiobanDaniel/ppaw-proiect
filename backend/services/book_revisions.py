@@ -1,16 +1,17 @@
 """Revizii private și publicare atomică pentru cărți publicate."""
 
 from datetime import UTC, datetime
+import hashlib
 
 from sqlalchemy.exc import IntegrityError
 
 try:
     from ..crud import AdminOperationError
-    from ..models import Capitole, Carti, ImaginiCapitol, ImagineRevizie, ProfilAutor, RevizieCarte
+    from ..models import Capitole, Carti, EbookCapitol, ImaginiCapitol, ImagineRevizie, ProfilAutor, RevizieCarte
     from .image_references import REVISION_IMAGE_REFERENCE, referenced_image_ids, revision_image_ids
 except ImportError:
     from crud import AdminOperationError
-    from models import Capitole, Carti, ImaginiCapitol, ImagineRevizie, ProfilAutor, RevizieCarte
+    from models import Capitole, Carti, EbookCapitol, ImaginiCapitol, ImagineRevizie, ProfilAutor, RevizieCarte
     from services.image_references import REVISION_IMAGE_REFERENCE, referenced_image_ids, revision_image_ids
 
 
@@ -38,12 +39,16 @@ class BookRevisions:
         images = self.db.query(ImaginiCapitol).filter(
             ImaginiCapitol.id_capitol.in_(ids),
         ).order_by(ImaginiCapitol.id).all() if ids else []
+        ebooks = self.db.query(EbookCapitol).filter(EbookCapitol.id_capitol.in_(ids)).all() if ids else []
+        ebooks_by_chapter = {ebook.id_capitol: {'dimensiune': ebook.dimensiune,
+                            'sha256': hashlib.sha256(ebook.date).hexdigest()} for ebook in ebooks}
         return {
             'titlu': book.titlu, 'descriere': book.descriere or '',
             'capitole': [{
                 'id': chapter.id, 'numar': chapter.numar_capitol, 'titlu': chapter.titlu,
                 'continut': chapter.continut, 'format_continut': chapter.format_continut,
                 'stare': chapter.stare, 'este_gratuit': chapter.este_gratuit, 'cost_puncte': chapter.cost_puncte,
+                'ebook': ebooks_by_chapter.get(chapter.id),
                 'imagini': [{'id': image.id, 'pozitie': image.pozitie, 'text_alternativ': image.text_alternativ}
                             for image in images if image.id_capitol == chapter.id],
             } for chapter in chapters],
@@ -118,8 +123,8 @@ class BookRevisions:
             valid_images = {image['id'] for image in ordered_images if image.get('sursa') != 'revizie'}
             staged_ids = {image['id'] for image in ordered_images if image.get('sursa') == 'revizie'}
             used_staged_ids.update(staged_ids)
-            if not chapter_title or (item.get('id') is not None and not item['continut'].strip() and not ordered_images):
-                raise AdminOperationError('Capitolul are nevoie de titlu și, dacă este publicat, de text sau imagini.')
+            if not chapter_title or (item.get('id') is not None and not item['continut'].strip() and not ordered_images and not original.get('ebook')):
+                raise AdminOperationError('Capitolul are nevoie de titlu și, dacă este publicat, de text, imagini sau un PDF.')
             if not referenced_image_ids(item['continut'], item['format_continut']).issubset(valid_images) or not revision_image_ids(item['continut'], item['format_continut']).issubset(staged_ids):
                 raise AdminOperationError('Textul conține o imagine care nu aparține capitolului.')
             updated_chapters.append({**original, 'titlu': chapter_title, 'continut': item['continut'],
@@ -162,10 +167,15 @@ class BookRevisions:
         draft = revision.continut_schita
         if draft['versiune'] != expected_version:
             raise AdminOperationError('Revizia a fost modificată în altă sesiune. Redeschide-o înainte de publicare.')
-        if any(not item['continut'].strip() and not item['imagini'] for item in draft['capitole']):
-            raise AdminOperationError('Adaugă text sau imagini în fiecare capitol înainte de publicare.')
+        if any(not item['continut'].strip() and not item['imagini'] and not item.get('ebook') for item in draft['capitole']):
+            raise AdminOperationError('Adaugă text, imagini sau un PDF în fiecare capitol înainte de publicare.')
         current, chapters = self._snapshot(book)
-        if current != revision.versiune_baza:
+        base = revision.versiune_baza
+        # Reviziile existente dinaintea funcției PDF nu aveau acest câmp.
+        comparable_base = {**base, 'capitole': [
+            {'ebook': None, **chapter} for chapter in base['capitole']
+        ]}
+        if current != comparable_base:
             raise AdminOperationError('Versiunea publicată s-a schimbat între timp. Revizia nu poate fi publicată automat.')
         book.titlu = draft['titlu']
         book.descriere = draft['descriere']

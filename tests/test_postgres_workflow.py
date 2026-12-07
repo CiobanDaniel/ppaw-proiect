@@ -13,6 +13,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from backend.chapter_images import ImageOrder, reorder_images
+from backend.chapter_ebooks import download_pdf, upload_pdf
 from backend.crud import DATABASE_URL, AdminOperationError
 from backend.models import ImaginiCapitol, Utilizatori
 from backend.revision_images import read_revision_image, upload_revision_image
@@ -131,6 +132,29 @@ class PostgreSQLWorkflowTests(unittest.TestCase):
         self.assertEqual(new_chapter.continut, f'[imagine:{public_image.id}]')
         self.assertEqual(bytes(public_image.date), png)
         self.assertEqual(self.db.execute(text('select count(*) from imagini_revizii where id_carte = :id'), {'id': book.id}).scalar_one(), 0)
+
+    def test_pdf_is_private_before_publication_and_conflict_is_detected(self):
+        marker = uuid.uuid4().hex[:16]
+        user = Utilizatori(nume_utilizator='test_' + marker, email=marker + '@example.test',
+                           parola_hash='placeholder', rol='cititor', stare_cont='activ')
+        self.db.add(user); self.db.flush()
+        studio = CreatorStudio(self.db)
+        book = studio.create_draft(user.id, 'PDF ' + marker, '')
+        chapter = StudioChapters(self.db).save(user.id, book.id, 1, 'Ebook', '')
+        pdf = b'%PDF-1.7\ncontent-a\n%%EOF'
+        asyncio.run(upload_pdf(chapter.id, SimpleNamespace(headers={}),
+                              UploadFile(file=io.BytesIO(pdf), filename='ebook.pdf'), user, self.db))
+        self.assertEqual(self.db.execute(text('select dimensiune from ebookuri_capitole where id_capitol = :id'), {'id': chapter.id}).scalar_one(), len(pdf))
+        studio.publish_draft(user.id, book.id)
+        response = download_pdf(chapter.id, SimpleNamespace(cookies={}), self.db)
+        self.assertEqual(response.body, pdf)
+        service = BookRevisions(self.db)
+        revision = service.open(user.id, book.id)
+        self.db.execute(text('update ebookuri_capitole set date = :data where id_capitol = :id'),
+                        {'data': b'%PDF-1.7\ncontent-b\n%%EOF', 'id': chapter.id})
+        self.db.expire_all()
+        with self.assertRaises(AdminOperationError):
+            service.publish(user.id, book.id, revision['versiune'])
 
 
 if __name__ == '__main__':
