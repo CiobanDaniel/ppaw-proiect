@@ -75,14 +75,24 @@ class BookRevisions:
         base = revision.versiune_baza
         existing = {chapter['id']: chapter for chapter in base['capitole']}
         incoming = payload['capitole']
-        if len(incoming) != len(existing) or {item['id'] for item in incoming} != set(existing):
+        existing_items = [item for item in incoming if item.get('id') is not None]
+        new_items = [item for item in incoming if item.get('id') is None]
+        if len(existing_items) != len(existing) or {item['id'] for item in existing_items} != set(existing):
             raise AdminOperationError('Lista capitolelor nu corespunde reviziei inițiale.')
+        new_keys = [item.get('cheie_noua') for item in new_items]
+        if any(not key for key in new_keys) or len(set(new_keys)) != len(new_keys):
+            raise AdminOperationError('Capitolele noi trebuie să aibă identificatori diferiți.')
+        if any(item.get('numar') is None for item in new_items):
+            raise AdminOperationError('Fiecare capitol nou are nevoie de un număr.')
         title = payload['titlu'].strip()
         if not title:
             raise AdminOperationError('Titlul cărții este obligatoriu.')
         updated_chapters = []
         for item in incoming:
-            original = existing[item['id']]
+            original = existing[item['id']] if item.get('id') is not None else {
+                'id': None, 'cheie_noua': item['cheie_noua'], 'numar': item['numar'],
+                'stare': 'publicat', 'este_gratuit': True, 'cost_puncte': 0, 'imagini': [],
+            }
             chapter_title = item['titlu'].strip()
             valid_images = {image['id'] for image in original['imagini']}
             if not chapter_title or (not item['continut'].strip() and not valid_images):
@@ -91,6 +101,10 @@ class BookRevisions:
                 raise AdminOperationError('Textul conține o imagine care nu aparține capitolului.')
             updated_chapters.append({**original, 'titlu': chapter_title, 'continut': item['continut'],
                                      'format_continut': item['format_continut']})
+        numbers = [chapter['numar'] for chapter in updated_chapters]
+        titles = [chapter['titlu'].lower() for chapter in updated_chapters]
+        if len(set(numbers)) != len(numbers) or len(set(titles)) != len(titles):
+            raise AdminOperationError('Numerele și titlurile capitolelor trebuie să fie unice în aceeași carte.')
         revision.continut_schita = {'titlu': title, 'descriere': payload['descriere'].strip(),
                                     'capitole': updated_chapters, 'versiune': payload['versiune'] + 1}
         revision.data_actualizarii = datetime.now(UTC)
@@ -126,12 +140,17 @@ class BookRevisions:
             raise AdminOperationError('Versiunea publicată s-a schimbat între timp. Revizia nu poate fi publicată automat.')
         book.titlu = draft['titlu']
         book.descriere = draft['descriere']
-        drafts = {item['id']: item for item in draft['capitole']}
+        drafts = {item['id']: item for item in draft['capitole'] if item['id'] is not None}
         for chapter in chapters:
             item = drafts[chapter.id]
             chapter.titlu = item['titlu']
             chapter.continut = item['continut']
             chapter.format_continut = item['format_continut']
+        for item in draft['capitole']:
+            if item['id'] is None:
+                self.db.add(Capitole(id_carte=book.id, numar_capitol=item['numar'], titlu=item['titlu'],
+                                     continut=item['continut'], format_continut=item['format_continut'],
+                                     stare='publicat', este_gratuit=True, cost_puncte=0))
         profile = self.db.get(ProfilAutor, user_id)
         profile.ultima_publicare_la = datetime.now(UTC)
         self.db.delete(revision)

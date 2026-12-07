@@ -1,6 +1,7 @@
 """Revizii private pentru lucrările publicate ale utilizatorului curent."""
 
 from typing import Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -23,7 +24,9 @@ router = APIRouter(prefix='/api/studio/carti', tags=['Revizii'], dependencies=[D
 
 class ChapterRevision(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    id: int = Field(gt=0)
+    id: int | None = Field(default=None, gt=0)
+    cheie_noua: UUID | None = None
+    numar: int | None = Field(default=None, ge=1, le=2147483647)
     titlu: str = Field(min_length=1, max_length=150)
     continut: str = Field(max_length=200000)
     format_continut: Literal['text', 'markdown']
@@ -55,7 +58,7 @@ def open_revision(book_id: int, user: Utilizatori = Depends(require_user), db: S
 
 @router.post('/{book_id}/revizie/salvare')
 def save_revision(book_id: int, payload: RevisionData, user: Utilizatori = Depends(require_user), db: Session = Depends(get_db)):
-    return must_exist(BookRevisions(db).save(user.id, book_id, payload.model_dump()))
+    return must_exist(BookRevisions(db).save(user.id, book_id, payload.model_dump(mode='json')))
 
 
 @router.post('/{book_id}/revizie/publicare')

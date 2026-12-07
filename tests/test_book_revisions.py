@@ -14,6 +14,13 @@ class BookRevisionTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             RevisionData(versiune=1, titlu='Carte', capitole=[], id_autor=99)
 
+    def test_new_chapter_key_must_be_uuid(self):
+        with self.assertRaises(ValidationError):
+            RevisionData(versiune=1, titlu='Carte', capitole=[{
+                'id': None, 'cheie_noua': 'gresit', 'numar': 1,
+                'titlu': 'Capitol', 'continut': 'Text', 'format_continut': 'text',
+            }])
+
     def test_stale_edit_is_rejected(self):
         db = MagicMock()
         db.get.return_value = SimpleNamespace(continut_schita={'versiune': 3})

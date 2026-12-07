@@ -51,13 +51,19 @@ class PostgreSQLWorkflowTests(unittest.TestCase):
         revisions = BookRevisions(self.db)
         revision = revisions.open(user.id, book.id)
         draft = {'versiune': revision['versiune'], 'titlu': 'Titlu revizuit', 'descriere': 'Nou',
-                 'capitole': [{'id': chapter.id, 'titlu': 'Capitol revizuit', 'continut': 'Text revizuit', 'format_continut': 'text'}]}
+                 'capitole': [{'id': chapter.id, 'titlu': 'Capitol revizuit', 'continut': 'Text revizuit', 'format_continut': 'text'},
+                              {'id': None, 'cheie_noua': str(uuid.uuid4()), 'numar': 2, 'titlu': 'Capitol nou', 'continut': 'Text nou', 'format_continut': 'text'}]}
+        invalid = {**draft, 'capitole': [draft['capitole'][0], {**draft['capitole'][1], 'numar': 1}]}
+        with self.assertRaises(AdminOperationError):
+            revisions.save(user.id, book.id, invalid)
         saved = revisions.save(user.id, book.id, draft)
+        self.assertEqual(self.db.execute(text('select count(*) from capitole where id_carte = :id'), {'id': book.id}).scalar_one(), 1)
         self.assertEqual(self.db.execute(text('select titlu from carti where id = :id'), {'id': book.id}).scalar_one(), 'Carte ' + marker)
         self.assertEqual(self.db.execute(text('select continut from capitole where id = :id'), {'id': chapter.id}).scalar_one(), f'Text\n[imagine:{second.id}]')
         revisions.publish(user.id, book.id, saved['versiune'])
         self.assertEqual(self.db.execute(text('select titlu from carti where id = :id'), {'id': book.id}).scalar_one(), 'Titlu revizuit')
         self.assertEqual(self.db.execute(text('select continut from capitole where id = :id'), {'id': chapter.id}).scalar_one(), 'Text revizuit')
+        self.assertEqual(self.db.execute(text('select stare from capitole where id_carte = :id and numar_capitol = 2'), {'id': book.id}).scalar_one(), 'publicat')
         later = revisions.open(user.id, book.id)
         self.db.execute(text('update carti set descriere = :description where id = :id'),
                         {'description': 'Schimbare externă', 'id': book.id})
