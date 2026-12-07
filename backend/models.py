@@ -306,6 +306,21 @@ class Notificari(Base):
     utilizatori: Mapped[Optional['Utilizatori']] = relationship('Utilizatori', back_populates='notificari')
 
 
+class ComandaSimulata(Base):
+    __tablename__ = 'comenzi_simulate'
+    __table_args__ = (
+        ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='RESTRICT', name='comenzi_simulate_utilizator_fkey'),
+        ForeignKeyConstraint(['id_plata'], ['plati.id'], ondelete='RESTRICT', name='comenzi_simulate_plata_fkey'),
+        PrimaryKeyConstraint('cheie', name='comenzi_simulate_pkey'),
+        CheckConstraint('puncte > 0', name='comenzi_simulate_puncte_check'),
+    )
+
+    cheie: Mapped[str] = mapped_column(String(36), primary_key=True)
+    id_utilizator: Mapped[int] = mapped_column(Integer, nullable=False)
+    id_plata: Mapped[int] = mapped_column(Integer, nullable=False)
+    puncte: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
 class Plati(Base):
     __tablename__ = 'plati'
     __table_args__ = (
@@ -516,6 +531,7 @@ class IstoricAbonamente(Base):
         ForeignKeyConstraint(['id_utilizator'], ['utilizatori.id'], ondelete='SET NULL', name='istoric_abonamente_id_utilizator_fkey'),
         PrimaryKeyConstraint('id', name='istoric_abonamente_pkey'),
         Index('uq_istoric_abonamente_utilizator_activ', 'id_utilizator', unique=True, postgresql_where=text("stare = 'activ'")),
+        UniqueConstraint('cheie_comanda', name='uq_istoric_abonamente_cheie_comanda'),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -524,6 +540,7 @@ class IstoricAbonamente(Base):
     id_utilizator: Mapped[Optional[int]] = mapped_column(Integer)
     id_nivel: Mapped[Optional[int]] = mapped_column(Integer)
     id_plata: Mapped[Optional[int]] = mapped_column(Integer)
+    cheie_comanda: Mapped[Optional[str]] = mapped_column(String(36))
     stare: Mapped[Optional[str]] = mapped_column(String(20), server_default=text("'activ'::character varying"))
 
     nivele_abonament: Mapped[Optional['NiveleAbonament']] = relationship('NiveleAbonament', back_populates='istoric_abonamente')
@@ -560,7 +577,9 @@ class VenituriAutori(Base):
         CheckConstraint('comision_platforma >= 0', name='venituri_autori_comision_non_negativ_check'),
         ForeignKeyConstraint(['id_autor'], ['utilizatori.id'], ondelete='SET NULL', name='venituri_autori_id_autor_fkey'),
         ForeignKeyConstraint(['id_plata_sursa'], ['plati.id'], ondelete='SET NULL', name='venituri_autori_id_plata_sursa_fkey'),
+        ForeignKeyConstraint(['id_tranzactie_puncte'], ['tranzactii_puncte.id'], ondelete='RESTRICT', name='venituri_autori_tranzactie_puncte_fkey'),
         PrimaryKeyConstraint('id', name='venituri_autori_pkey'),
+        UniqueConstraint('id_tranzactie_puncte', name='uq_venituri_autori_tranzactie_puncte'),
         Index('ix_venituri_autori_disponibilitate', 'id_autor', 'este_anulat', 'devine_disponibil_la'),
     )
 
@@ -569,6 +588,7 @@ class VenituriAutori(Base):
     comision_platforma: Mapped[decimal.Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     id_autor: Mapped[Optional[int]] = mapped_column(Integer)
     id_plata_sursa: Mapped[Optional[int]] = mapped_column(Integer)
+    id_tranzactie_puncte: Mapped[Optional[int]] = mapped_column(Integer)
     data_crearii: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), server_default=text('CURRENT_TIMESTAMP'))
     devine_disponibil_la: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, server_default=text("CURRENT_TIMESTAMP + INTERVAL '30 days'"),
@@ -597,6 +617,16 @@ class Comentarii(Base):
 
     capitole: Mapped[Optional['Capitole']] = relationship('Capitole', back_populates='comentarii')
     utilizatori: Mapped[Optional['Utilizatori']] = relationship('Utilizatori', back_populates='comentarii')
+
+
+class RambursareCapitol(Base):
+    __tablename__ = 'rambursari_capitole'
+    __table_args__ = (
+        ForeignKeyConstraint(['id_tranzactie'], ['tranzactii_puncte.id'], ondelete='RESTRICT', name='rambursari_capitole_tranzactie_fkey'),
+        PrimaryKeyConstraint('id_tranzactie', name='rambursari_capitole_pkey'),
+    )
+    id_tranzactie: Mapped[int] = mapped_column(Integer, primary_key=True)
+    data_rambursarii: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
 
 
 class DeblocariCapitole(Base):
