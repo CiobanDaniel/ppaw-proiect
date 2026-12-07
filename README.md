@@ -12,6 +12,7 @@ Creator Hub este un MVP database-first pentru o platformă de tip creator. Aplic
 - Documentație OpenAPI: disponibilă numai unui administrator autentificat.
 - Înregistrare și autentificare pentru contul comun; creatorii își pot consulta soldul și cererile de retragere din interfața publică.
 - Studioul personal permite utilizatorilor autentificați să creeze și să editeze schițe private de cărți și capitole; prima schiță creează profilul de creator nevalidat.
+- Editorul de capitole acceptă text simplu sau un subset de Markdown: titluri (`#` până la `###` la începutul liniei), bold (`**text**`), italic (`*text*`), citate (`>`) și elemente de listă (`-`). Previzualizarea și reader-ul afișează HTML-ul introdus ca text.
 
 ## Structură
 
@@ -141,5 +142,7 @@ După actualizarea codului, rulează întotdeauna migrările înainte de pornire
 ```powershell
 .\.venv\Scripts\alembic.exe upgrade head
 ```
+
+Migrarea `f8b4e1d3c729` adaugă formatul conținutului capitolelor. Capitolele existente rămân text simplu; formatul poate fi schimbat explicit la editare. Acesta este un subset de Markdown, fără linkuri, imagini sau HTML încorporat.
 
 Pentru istoricul proiectului, păstrează commiturile mici și tematice, cu cel mult cinci fișiere per commit. Push-ul și PR-ul se fac după verificarea locală a tuturor commiturilor.
