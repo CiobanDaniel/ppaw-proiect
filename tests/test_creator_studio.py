@@ -1,0 +1,46 @@
+import unittest
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+from pydantic import ValidationError
+
+from backend.creator_router import DraftData, create_draft
+from backend.crud import AdminOperationError
+from backend.models import ProfilAutor
+from backend.services.creator_studio import CreatorStudio
+
+
+class CreatorStudioTests(unittest.TestCase):
+    def test_request_cannot_supply_another_author(self):
+        with self.assertRaises(ValidationError):
+            DraftData(titlu='Titlu', id_autor=99)
+
+    def test_blank_title_is_rejected(self):
+        db = MagicMock()
+        with self.assertRaises(AdminOperationError):
+            CreatorStudio(db).create_draft(1, '   ', '')
+        db.add.assert_not_called()
+
+    def test_suspended_creator_cannot_create_draft(self):
+        db = MagicMock()
+        db.query.return_value.filter.return_value.with_for_update.return_value.first.return_value = object()
+        db.get.return_value = SimpleNamespace(stare_creator='suspendat')
+        with self.assertRaises(AdminOperationError):
+            CreatorStudio(db).create_draft(1, 'Titlu', '')
+        db.commit.assert_not_called()
+
+    def test_first_draft_creates_profile_without_changing_role(self):
+        db = MagicMock()
+        db.query.return_value.filter.return_value.with_for_update.return_value.first.return_value = object()
+        db.query.return_value.filter.return_value.first.return_value = None
+        db.get.return_value = None
+        book = CreatorStudio(db).create_draft(42, '  Poveste  ', 'Descriere')
+        self.assertEqual((book.id_autor, book.titlu, book.stare), (42, 'Poveste', 'ciorna'))
+        profile = db.add.call_args_list[0].args[0]
+        self.assertIsInstance(profile, ProfilAutor)
+        self.assertEqual((profile.id_utilizator, profile.stare_creator), (42, 'nevalidat'))
+        db.commit.assert_called_once()
+
+
+if __name__ == '__main__':
+    unittest.main()
