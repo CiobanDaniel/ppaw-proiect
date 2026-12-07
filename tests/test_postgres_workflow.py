@@ -1,8 +1,13 @@
 """Test opțional PostgreSQL: modificările sunt anulate la final."""
 
 import os
+import asyncio
+import io
 import unittest
 import uuid
+from types import SimpleNamespace
+
+from fastapi import HTTPException, UploadFile
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
@@ -10,6 +15,7 @@ from sqlalchemy.orm import Session
 from backend.chapter_images import ImageOrder, reorder_images
 from backend.crud import DATABASE_URL, AdminOperationError
 from backend.models import ImaginiCapitol, Utilizatori
+from backend.revision_images import read_revision_image, upload_revision_image
 from backend.services.creator_studio import CreatorStudio
 from backend.services.book_revisions import BookRevisions
 from backend.services.studio_chapters import StudioChapters
@@ -84,6 +90,45 @@ class PostgreSQLWorkflowTests(unittest.TestCase):
         with self.assertRaises(AdminOperationError):
             revisions.publish(user.id, book.id, later['versiune'])
         self.assertEqual(self.db.execute(text('select descriere from carti where id = :id'), {'id': book.id}).scalar_one(), 'Schimbare externă')
+
+    def test_revision_image_is_private_then_published_for_new_chapter(self):
+        marker = uuid.uuid4().hex[:16]
+        user = Utilizatori(nume_utilizator='test_' + marker, email=marker + '@example.test',
+                           parola_hash='placeholder', rol='cititor', stare_cont='activ')
+        other = Utilizatori(nume_utilizator='other_' + marker, email='other' + marker + '@example.test',
+                            parola_hash='placeholder', rol='cititor', stare_cont='activ')
+        self.db.add_all([user, other]); self.db.flush()
+        studio = CreatorStudio(self.db)
+        book = studio.create_draft(user.id, 'Carte ' + marker, '')
+        chapter = StudioChapters(self.db).save(user.id, book.id, 1, 'Capitol', 'Text')
+        studio.publish_draft(user.id, book.id)
+        service = BookRevisions(self.db)
+        revision = service.open(user.id, book.id)
+        key = str(uuid.uuid4())
+        payload = {'versiune': revision['versiune'], 'titlu': revision['titlu'], 'descriere': '', 'capitole': [
+            {'id': chapter.id, 'titlu': chapter.titlu, 'continut': chapter.continut, 'format_continut': 'text'},
+            {'id': None, 'cheie_noua': key, 'numar': 2, 'titlu': 'Capitol nou', 'continut': 'Text', 'format_continut': 'markdown'},
+        ]}
+        saved = service.save(user.id, book.id, payload)
+        png = b'\x89PNG\r\n\x1a\nimage'
+        result = asyncio.run(upload_revision_image(
+            book.id, SimpleNamespace(headers={}), UploadFile(file=io.BytesIO(png), filename='test.png'),
+            f'n:{key}', saved['versiune'], 'Descriere', user, self.db,
+        ))
+        image_id = result['capitole'][1]['imagini'][0]['id']
+        self.assertEqual(read_revision_image(image_id, user, self.db).body, png)
+        with self.assertRaises(HTTPException):
+            read_revision_image(image_id, other, self.db)
+        payload['versiune'] = result['versiune']
+        payload['capitole'][1]['continut'] = f'[imagine-noua:{image_id}]'
+        payload['capitole'][1]['imagini_chei'] = [f'r:{image_id}']
+        saved = service.save(user.id, book.id, payload)
+        service.publish(user.id, book.id, saved['versiune'])
+        new_chapter = self.db.execute(text('select id, continut from capitole where id_carte = :id and numar_capitol = 2'), {'id': book.id}).one()
+        public_image = self.db.execute(text('select id, date from imagini_capitol where id_capitol = :id'), {'id': new_chapter.id}).one()
+        self.assertEqual(new_chapter.continut, f'[imagine:{public_image.id}]')
+        self.assertEqual(bytes(public_image.date), png)
+        self.assertEqual(self.db.execute(text('select count(*) from imagini_revizii where id_carte = :id'), {'id': book.id}).scalar_one(), 0)
 
 
 if __name__ == '__main__':
