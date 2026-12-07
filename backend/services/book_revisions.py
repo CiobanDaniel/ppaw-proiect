@@ -8,12 +8,14 @@ from sqlalchemy.exc import IntegrityError
 
 try:
     from ..crud import AdminOperationError
-    from ..models import Capitole, Carti, EbookCapitol, EbookRevizie, EpubCapitol, ImaginiCapitol, ImagineRevizie, ProfilAutor, RevizieCarte, VideoCapitol
+    from ..models import Capitole, Carti, EbookCapitol, EbookRevizie, EpubCapitol, ImaginiCapitol, ImagineRevizie, MediaRevizie, ProfilAutor, RevizieCarte, VideoCapitol
     from .image_references import REVISION_IMAGE_REFERENCE, referenced_image_ids, revision_image_ids
+    from .revision_media import publish_media
 except ImportError:
     from crud import AdminOperationError
-    from models import Capitole, Carti, EbookCapitol, EbookRevizie, EpubCapitol, ImaginiCapitol, ImagineRevizie, ProfilAutor, RevizieCarte, VideoCapitol
+    from models import Capitole, Carti, EbookCapitol, EbookRevizie, EpubCapitol, ImaginiCapitol, ImagineRevizie, MediaRevizie, ProfilAutor, RevizieCarte, VideoCapitol
     from services.image_references import REVISION_IMAGE_REFERENCE, referenced_image_ids, revision_image_ids
+    from services.revision_media import publish_media
 
 
 logger = logging.getLogger('uvicorn.error.ppaw.revisions')
@@ -109,6 +111,7 @@ class BookRevisions:
         staged_by_id = {image.id: image for image in staged}
         used_staged_ids = set()
         used_ebook_keys = set()
+        used_media_keys = set()
         for item in incoming:
             original = existing[item['id']] if item.get('id') is not None else {
                 'id': None, 'cheie_noua': item['cheie_noua'], 'numar': item['numar'],
@@ -120,6 +123,11 @@ class BookRevisions:
                                     if (chapter.get('id') == item.get('id') and item.get('id') is not None)
                                     or (item.get('id') is None and chapter.get('cheie_noua') == item.get('cheie_noua'))), original)
             ebook = current_chapter.get('ebook')
+            video = current_chapter.get('video')
+            epub = current_chapter.get('epub')
+            for kind, media in (('video', video), ('epub', epub)):
+                if media and media.get('sursa') == 'revizie':
+                    used_media_keys.add((target_key, kind))
             if ebook and ebook.get('sursa') == 'revizie':
                 used_ebook_keys.add(target_key)
             available_images = {f"p:{image['id']}": image for image in original['imagini']}
@@ -142,11 +150,11 @@ class BookRevisions:
             valid_images = {image['id'] for image in ordered_images if image.get('sursa') != 'revizie'}
             staged_ids = {image['id'] for image in ordered_images if image.get('sursa') == 'revizie'}
             used_staged_ids.update(staged_ids)
-            if not chapter_title or (item.get('id') is not None and not item['continut'].strip() and not ordered_images and not ebook and not original.get('video') and not original.get('epub')):
+            if not chapter_title or (item.get('id') is not None and not item['continut'].strip() and not ordered_images and not ebook and not video and not epub):
                 raise AdminOperationError('Capitolul are nevoie de titlu și de text, imagini, PDF, EPUB sau video.')
             if not referenced_image_ids(item['continut'], item['format_continut']).issubset(valid_images) or not revision_image_ids(item['continut'], item['format_continut']).issubset(staged_ids):
                 raise AdminOperationError('Textul conține o imagine care nu aparține capitolului.')
-            updated_chapters.append({**original, 'ebook': ebook, 'titlu': chapter_title, 'continut': item['continut'],
+            updated_chapters.append({**original, 'ebook': ebook, 'video': video, 'epub': epub, 'titlu': chapter_title, 'continut': item['continut'],
                                      'format_continut': item['format_continut'], 'imagini': ordered_images})
         numbers = [chapter['numar'] for chapter in updated_chapters]
         titles = [chapter['titlu'].lower() for chapter in updated_chapters]
@@ -158,6 +166,9 @@ class BookRevisions:
         for ebook in self.db.query(EbookRevizie).filter(EbookRevizie.id_carte == book.id).all():
             if ebook.capitol_cheie not in used_ebook_keys:
                 self.db.delete(ebook)
+        for media in self.db.query(MediaRevizie).filter(MediaRevizie.id_carte == book.id).all():
+            if (media.capitol_cheie, media.tip) not in used_media_keys:
+                self.db.delete(media)
         revision.continut_schita = {'titlu': title, 'descriere': payload['descriere'].strip(),
                                     'capitole': updated_chapters, 'versiune': payload['versiune'] + 1}
         revision.data_actualizarii = datetime.now(UTC)
@@ -174,6 +185,7 @@ class BookRevisions:
         snapshot, _ = self._snapshot(book)
         self.db.query(ImagineRevizie).filter(ImagineRevizie.id_carte == book.id).delete(synchronize_session=False)
         self.db.query(EbookRevizie).filter(EbookRevizie.id_carte == book.id).delete(synchronize_session=False)
+        self.db.query(MediaRevizie).filter(MediaRevizie.id_carte == book.id).delete(synchronize_session=False)
         revision.versiune_baza = snapshot
         revision.continut_schita = {**snapshot, 'versiune': expected_version + 1}
         revision.data_actualizarii = datetime.now(UTC)
@@ -212,6 +224,7 @@ class BookRevisions:
             chapter.format_continut = item['format_continut']
             chapter.continut = self._publish_images(chapter, item, staged)
             self._publish_ebook(book.id, chapter, item)
+            publish_media(self.db, book.id, chapter, item)
         for item in draft['capitole']:
             if item['id'] is None:
                 chapter = Capitole(id_carte=book.id, numar_capitol=item['numar'], titlu=item['titlu'],
@@ -221,6 +234,7 @@ class BookRevisions:
                 self.db.flush()
                 chapter.continut = self._publish_images(chapter, item, staged)
                 self._publish_ebook(book.id, chapter, item)
+                publish_media(self.db, book.id, chapter, item)
         profile = self.db.get(ProfilAutor, user_id)
         profile.ultima_publicare_la = datetime.now(UTC)
         self.db.delete(revision)
