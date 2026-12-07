@@ -48,3 +48,5 @@ nav span, .section-heading > span, small { color: #b7cbc4; font-size: .88rem; }
 :root[data-theme='dark'] .book-card-content > p:not(.author), :root[data-theme='dark'] .description, :root[data-theme='dark'] .chapters > p, :root[data-theme='dark'] .reader-content, :root[data-theme='dark'] .loading { color: #c0d0c8; }
 :root[data-theme='dark'] .filter-button, :root[data-theme='dark'] .search-field input { background: #1d2c27; border-color: #466057; color: #edf5f0; }
 :root[data-theme='dark'] .filter-button.active { background: #186a5d; }
+.hero-section .nav-link { color: #fdf8f0; font-size: .92rem; font-weight: 700; text-decoration: none; }
+.hero-section .nav-link:hover { color: #f3d8b2; }

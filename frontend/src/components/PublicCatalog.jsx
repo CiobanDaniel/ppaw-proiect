@@ -93,14 +93,14 @@ export default function PublicCatalog({ language, t }) {
   return (
     <main>
       <header className="hero-section">
-        <nav><a className="brand" href="/">Creator Hub</a><span>{t('tagline')}</span></nav>
+        <nav><a className="brand" href="/">Creator Hub</a><a className="nav-link" href="#catalog">{t('browse')}</a></nav>
         <div className="hero-copy">
           <p className="eyebrow">{t('platform')}</p>
           <h1>{t('title')}</h1>
           <p>{t('intro')}</p>
         </div>
       </header>
-      <section className="catalog" aria-labelledby="catalog-title">
+      <section className="catalog" id="catalog" aria-labelledby="catalog-title">
         <div className="section-heading"><div><p className="eyebrow">{t('catalog')}</p><h2 id="catalog-title">{t('browse')}</h2></div><span>{cartiFiltrate.length} {t('available')}</span></div>
         {eroare && <div className="notice error" role="alert">{eroare}</div>}
         <div className="catalog-tools"><label className="search-field">{t('search')}<input type="search" value={cautare} onChange={(event) => setCautare(event.target.value)} placeholder={t('placeholder')} /></label><div className="category-filters" aria-label={t('categories')}>{categorii.map((categorie) => <button key={categorie} type="button" className={categorieActiva === categorie ? 'filter-button active' : 'filter-button'} onClick={() => setCategorieActiva(categorie)}>{categorie === '__all__' ? t('all') : categorie}</button>)}</div></div>
