@@ -2,17 +2,17 @@
 {% block title %}Moderare Recenzii{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="m-0 text-warning">Moderare Recenzii</h2>
+    <h2 class="m-0 text-warning">{{ tr("Moderare Recenzii", "Review moderation") }}</h2>
 </div>
 <table class="table table-hover table-bordered align-middle shadow-sm">
     <thead class="table-dark">
         <tr>
-            <th>Utilizator</th>
-            <th>Carte</th>
-            <th>Nota</th>
-            <th>Text Recenzie</th>
-            <th>Data</th>
-            <th class="text-center">Acțiuni</th>
+            <th>{{ tr("Utilizator", "User") }}</th>
+            <th>{{ tr("Carte", "Book") }}</th>
+            <th>{{ tr("Nota", "Rating") }}</th>
+            <th>{{ tr("Text Recenzie", "Review") }}</th>
+            <th>{{ tr("Data", "Date") }}</th>
+            <th class="text-center">{{ tr("Acțiuni", "Actions") }}</th>
         </tr>
     </thead>
     <tbody>
@@ -29,9 +29,9 @@
             <td><small>{{ r.text_comentariu | truncate(50) }}</small></td>
             <td><small>{{ r.data_crearii.strftime('%d-%m-%Y') if r.data_crearii else '-' }}</small></td>
             <td class="text-center">
-                <a href="/recenzii/editare/{{ r.id }}" class="btn btn-sm btn-outline-warning text-dark">Moderează</a>
+                <a href="/recenzii/editare/{{ r.id }}" class="btn btn-sm btn-outline-warning text-dark">{{ tr("Moderează", "Moderate") }}</a>
                 <form action="/recenzii/stergere/{{ r.id }}" method="post" class="d-inline" onsubmit="return confirm('Ștergi definitiv recenzia?');">
-                    <button class="btn btn-sm btn-outline-danger">Ștergere</button>
+                    <button class="btn btn-sm btn-outline-danger">{{ tr("Ștergere", "Delete") }}</button>
                 </form>
             </td>
         </tr>
