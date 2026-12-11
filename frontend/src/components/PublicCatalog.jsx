@@ -22,6 +22,14 @@ export default function PublicCatalog({ language, t }) {
   }, [])
 
   useEffect(() => {
+    const showCatalog = () => { setCarteSelectata(null); setCapitolCitit(null); setEroare('') }
+    const showSearch = () => { showCatalog(); window.setTimeout(() => document.getElementById('catalog-search')?.focus(), 0) }
+    window.addEventListener('creatorhub:catalog', showCatalog)
+    window.addEventListener('creatorhub:search', showSearch)
+    return () => { window.removeEventListener('creatorhub:catalog', showCatalog); window.removeEventListener('creatorhub:search', showSearch) }
+  }, [])
+
+  useEffect(() => {
     const openBook = (event) => {
       setEroare(''); setCapitolCitit(null); setLibraryMessage('')
       requestJson(`/carti/${event.detail}`).then((book) => { setCarteSelectata(book); window.scrollTo({ top: 0, behavior: 'smooth' }) })
@@ -154,17 +162,20 @@ export default function PublicCatalog({ language, t }) {
   return (
     <main>
       <header className="hero-section">
-        <nav><a className="brand" href="/">Creator Hub</a><a className="nav-link" href="#catalog">{t('browse')}</a></nav>
-        <div className="hero-copy">
-          <p className="eyebrow">{t('platform')}</p>
-          <h1>{t('title')}</h1>
-          <p>{t('intro')}</p>
+        <div className="hero-copy"><p className="eyebrow"><span>✳</span> {t('featured')}</p>
+          <h1>{t('featuredIntro')}</h1><p>{t('featuredDesc')}</p>
+          <a className="hero-action" href="#catalog">{t('exploreCatalog')} <span aria-hidden="true">↗</span></a>
         </div>
+        {carti[0] && <button className="featured-book" type="button" onClick={() => deschideCarte(carti[0].id)} aria-label={`${t('view')}: ${carti[0].titlu}`}>
+          <span className="featured-orbit orbit-one" aria-hidden="true"></span><span className="featured-orbit orbit-two" aria-hidden="true"></span>
+          <span className="featured-cover">{carti[0].url_imagine_coperta ? <img src={carti[0].url_imagine_coperta} alt="" /> : <span>{carti[0].titlu.slice(0, 2).toUpperCase()}</span>}</span>
+          <span className="featured-caption"><strong>{carti[0].titlu}</strong><small>{carti[0].autor || t('author')}</small></span>
+        </button>}
       </header>
       <section className="catalog" id="catalog" aria-labelledby="catalog-title">
-        <div className="section-heading"><div><p className="eyebrow">{t('catalog')}</p><h2 id="catalog-title">{t('browse')}</h2></div><span>{cartiFiltrate.length} {t('available')}</span></div>
+        <div className="section-heading"><div><p className="eyebrow">{t('catalog')}</p><h2 id="catalog-title">{t('browse')}</h2><p className="section-subtitle">{t('sectionSubtitle')}</p></div><span>{cartiFiltrate.length} {t('available')}</span></div>
         {eroare && <div className="notice error" role="alert">{eroare}</div>}
-        <div className="catalog-tools"><label className="search-field">{t('search')}<input type="search" value={cautare} onChange={(event) => setCautare(event.target.value)} placeholder={t('placeholder')} /></label><div className="category-filters" aria-label={t('categories')}>{categorii.map((categorie) => <button key={categorie} type="button" className={categorieActiva === categorie ? 'filter-button active' : 'filter-button'} onClick={() => setCategorieActiva(categorie)}>{categorie === '__all__' ? t('all') : categorie}</button>)}</div></div>
+        <div className="catalog-tools"><label className="search-field">{t('search')}<input id="catalog-search" type="search" value={cautare} onChange={(event) => setCautare(event.target.value)} placeholder={t('placeholder')} /></label><div className="category-filters" aria-label={t('categories')}>{categorii.map((categorie) => <button key={categorie} type="button" className={categorieActiva === categorie ? 'filter-button active' : 'filter-button'} onClick={() => setCategorieActiva(categorie)}>{categorie === '__all__' ? t('all') : categorie}</button>)}</div></div>
         {incarca ? <p className="loading">{t('loading')}</p> : (
           <div className="book-grid">{cartiFiltrate.map((carte) => (
             <article className="book-card" key={carte.id}>

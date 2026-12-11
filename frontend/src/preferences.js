@@ -3,6 +3,7 @@ export const LANGUAGES = { ro: 'Română', en: 'English' }
 const messages = {
   ro: {
     language: 'Limbă', theme: 'Temă', dark: 'Închisă', light: 'Deschisă',
+    navigation: 'Navigare', brandSub: 'Povești care te găsesc', discoverLabel: 'DESCOPERĂ', explore: 'Explorează', searchShort: 'Caută', sidebarTitle: 'Un loc pentru povești', sidebarText: 'Descoperă creații noi sau dă viață propriilor idei.', headerContext: 'Spațiul tău pentru povești', account: 'Contul meu', footerText: 'Creat pentru cititori și creatori.', featured: 'DE DESCOPERIT', featuredIntro: 'O lume de povești, într-un singur loc.', featuredDesc: 'Explorează lucrări originale și găsește următoarea ta lectură.', exploreCatalog: 'Explorează catalogul', sectionSubtitle: 'Descoperă povești și creatori din comunitate.',
     catalog: 'Catalog public', available: 'publicații', search: 'Caută o carte sau un autor',
     placeholder: 'De exemplu: mister', all: 'Toate', loading: 'Se încarcă publicațiile…',
     noResults: 'Nu am găsit publicații pentru filtrele alese.', view: 'Vezi cartea',
@@ -24,6 +25,7 @@ const messages = {
   },
   en: {
     language: 'Language', theme: 'Theme', dark: 'Dark', light: 'Light',
+    navigation: 'Navigation', brandSub: 'Stories that find you', discoverLabel: 'DISCOVER', explore: 'Explore', searchShort: 'Search', sidebarTitle: 'A place for stories', sidebarText: 'Discover something new or bring your own ideas to life.', headerContext: 'Your space for stories', account: 'My account', footerText: 'Made for readers and creators.', featured: 'DISCOVER SOMETHING NEW', featuredIntro: 'A world of stories, all in one place.', featuredDesc: 'Explore original work and find your next great read.', exploreCatalog: 'Explore the catalogue', sectionSubtitle: 'Discover stories and creators from the community.',
     catalog: 'Public catalogue', available: 'publications', search: 'Search for a book or author',
     placeholder: 'For example: mystery', all: 'All', loading: 'Loading publications…',
     noResults: 'No publications match the selected filters.', view: 'View book',
