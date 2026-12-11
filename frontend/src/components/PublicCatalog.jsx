@@ -14,6 +14,7 @@ export default function PublicCatalog({ language, t }) {
   const [eroare, setEroare] = useState('')
   const [cautare, setCautare] = useState('')
   const [categorieActiva, setCategorieActiva] = useState('__all__')
+  const [sortOrder, setSortOrder] = useState('recent')
   const [libraryMessage, setLibraryMessage] = useState('')
   const [reloadCatalog, setReloadCatalog] = useState(0)
   const [openingBook, setOpeningBook] = useState(null)
@@ -37,6 +38,7 @@ export default function PublicCatalog({ language, t }) {
   function resetFilters() {
     setCautare('')
     setCategorieActiva('__all__')
+    setSortOrder('recent')
   }
 
   useEffect(() => {
@@ -83,9 +85,10 @@ export default function PublicCatalog({ language, t }) {
   const categorii = useMemo(() => ['__all__', ...new Set(carti.flatMap((carte) => carte.categorii))], [carti])
   const cartiFiltrate = useMemo(() => {
     const termen = cautare.trim().toLocaleLowerCase(language)
-    return carti.filter((carte) => (categorieActiva === '__all__' || carte.categorii.includes(categorieActiva)) &&
+    const matches = carti.filter((carte) => (categorieActiva === '__all__' || carte.categorii.includes(categorieActiva)) &&
       (!termen || `${carte.titlu} ${carte.autor || ''} ${carte.descriere || ''}`.toLocaleLowerCase(language).includes(termen)))
-  }, [carti, cautare, categorieActiva, language])
+    return sortOrder === 'title' ? matches.sort((a, b) => a.titlu.localeCompare(b.titlu, language, { sensitivity: 'base' })) : matches
+  }, [carti, cautare, categorieActiva, language, sortOrder])
 
   async function deschideCarte(carteId) {
     setEroare('')
@@ -192,7 +195,7 @@ export default function PublicCatalog({ language, t }) {
         <div className="section-heading"><div><p className="eyebrow">{t('catalog')}</p><h2 id="catalog-title">{t('browse')}</h2><p className="section-subtitle">{t('sectionSubtitle')}</p></div><span role="status" aria-live="polite">{!incarca && !eroare ? `${cartiFiltrate.length} ${t('available')}` : ''}</span></div>
         <ErrorNotice message={eroare} className="notice error" />
         {eroare && carti.length === 0 && <button className="text-button" type="button" onClick={retryCatalog}>{t('retry')}</button>}
-        <div className="catalog-tools"><label className="search-field">{t('search')}<input id="catalog-search" type="search" value={cautare} onChange={(event) => setCautare(event.target.value)} placeholder={t('placeholder')} /></label><div className="category-filters" aria-label={t('categories')}>{categorii.map((categorie) => <button key={categorie} type="button" className={categorieActiva === categorie ? 'filter-button active' : 'filter-button'} aria-pressed={categorieActiva === categorie} onClick={() => setCategorieActiva(categorie)}>{categorie === '__all__' ? t('all') : categorie}</button>)}</div></div>
+        <div className="catalog-tools"><label className="search-field">{t('search')}<input id="catalog-search" type="search" value={cautare} onChange={(event) => setCautare(event.target.value)} placeholder={t('placeholder')} /></label><label className="catalog-sort">{t('sortBy')}<select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}><option value="recent">{t('sortRecent')}</option><option value="title">{t('sortTitle')}</option></select></label><div className="category-filters" role="group" aria-label={t('categories')}>{categorii.map((categorie) => <button key={categorie} type="button" className={categorieActiva === categorie ? 'filter-button active' : 'filter-button'} aria-pressed={categorieActiva === categorie} onClick={() => setCategorieActiva(categorie)}>{categorie === '__all__' ? t('all') : categorie}</button>)}</div></div>
         {incarca ? <p className="loading" role="status">{t('loading')}</p> : (
           <div className="book-grid">{cartiFiltrate.map((carte) => (
             <article className="book-card" key={carte.id}>

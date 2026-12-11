@@ -106,3 +106,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .reader-chapter-nav { display: flex; justify-content: space-between; gap: .75rem; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1rem; }
 
 .chapter-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+.catalog-sort { display: flex; align-items: center; gap: .75rem; color: var(--ink); font-size: .85rem; }
+.catalog-sort select { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: .6rem .75rem; }
