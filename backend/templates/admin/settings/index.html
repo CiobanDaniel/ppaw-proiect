@@ -2,17 +2,17 @@
 {% block title %}Setări Platformă{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="m-0 text-secondary">Setări de Sistem</h2>
-    <a href="/setari/creare" class="btn btn-secondary">Adaugă Setare Nouă</a>
+    <h2 class="m-0 text-secondary">{{ tr("Setări de Sistem", "System settings") }}</h2>
+    <a href="/setari/creare" class="btn btn-secondary">{{ tr("Adaugă Setare Nouă", "Add setting") }}</a>
 </div>
 <table class="table table-hover table-bordered align-middle shadow-sm">
     <thead class="table-dark">
         <tr>
             <th>ID</th>
-            <th>Nume Setare</th>
-            <th>Valoare curentă</th>
-            <th>Ultima Actualizare</th>
-            <th class="text-center">Acțiuni</th>
+            <th>{{ tr("Nume Setare", "Setting name") }}</th>
+            <th>{{ tr("Valoare curentă", "Current value") }}</th>
+            <th>{{ tr("Ultima Actualizare", "Last updated") }}</th>
+            <th class="text-center">{{ tr("Acțiuni", "Actions") }}</th>
         </tr>
     </thead>
     <tbody>
@@ -23,9 +23,9 @@
             <td><code class="text-dark bg-light px-2 py-1 rounded">{{ s.valoare_setare }}</code></td>
             <td>{{ s.data_actualizarii.strftime('%d-%m-%Y %H:%M') if s.data_actualizarii else '-' }}</td>
             <td class="text-center">
-                <a href="/setari/editare/{{ s.id }}" class="btn btn-sm btn-outline-primary">Modifică</a>
+                <a href="/setari/editare/{{ s.id }}" class="btn btn-sm btn-outline-primary">{{ tr("Modifică", "Edit") }}</a>
                 <form action="/setari/stergere/{{ s.id }}" method="post" class="d-inline" onsubmit="return confirm('Ștergi definitiv această setare?');">
-                    <button class="btn btn-sm btn-outline-danger">Ștergere</button>
+                    <button class="btn btn-sm btn-outline-danger">{{ tr("Ștergere", "Delete") }}</button>
                 </form>
             </td>
         </tr>
