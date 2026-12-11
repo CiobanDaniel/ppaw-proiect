@@ -1,6 +1,8 @@
 import { isEnglishInterfaceMessage } from './preferences.js'
 
 const english = {
+  'Datele nu au putut fi încărcate.': 'The data could not be loaded.',
+  'A apărut o eroare neașteptată.': 'An unexpected error occurred.',
   'Sesiunea nu a putut fi verificată.': 'The session could not be verified.',
   'Verifică datele introduse.': 'Please check your input.',
   'Operația EPUB a eșuat.': 'The EPUB operation failed.',

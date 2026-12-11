@@ -18,7 +18,7 @@ export default function EpubReader({ chapterId, t }) {
   }
   return <section aria-label={t('epubOpen')}>
     <ErrorNotice message={error} />
-    {!sections ? <button type="button" disabled={loading} onClick={open}>{loading ? t('loading') : t('epubOpen')}</button> : <>
+    {!sections ? <button type="button" disabled={loading} onClick={open}>{loading ? t('loadingEpub') : t('epubOpen')}</button> : <>
       <p>{t('epubTextOnly')}</p>
       <p>{index + 1} / {sections.length}</p>
       <div className="reader-content" style={{ whiteSpace: 'pre-wrap' }}>{sections[index]}</div>
