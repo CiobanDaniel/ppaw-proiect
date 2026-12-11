@@ -82,7 +82,7 @@ export default function CategoryManager() {
     <main className="admin-api-shell">
       <header className="admin-api-header"><a className="brand" href="/admin">Creator Hub · Admin</a><a href="/">{text('Vezi platforma', 'View platform')}</a></header>
       <div className="admin-api-content">
-        <p className="eyebrow">Laborator 8 · frontend + API</p>
+        <p className="eyebrow">{text('Laborator 8 · frontend + API', 'Lab 8 · frontend + API')}</p>
         <h1>{text('Gestionare categorii', 'Manage categories')}</h1>
         <p className="description">{text('Gestionează categoriile disponibile în catalog.', 'Manage the categories available in the catalogue.')}</p>
         <ErrorNotice message={eroare} className="notice error" />
