@@ -19,6 +19,7 @@ export default function PublicCatalog({ language, t }) {
   const [reloadCatalog, setReloadCatalog] = useState(0)
   const [openingBook, setOpeningBook] = useState(null)
   const bookRequest = useRef(0)
+  const chapterRequest = useRef(0)
 
   useEffect(() => {
     let active = true
@@ -48,6 +49,8 @@ export default function PublicCatalog({ language, t }) {
       setOpeningBook(null)
       if (window.location.pathname !== '/') return
       const bookId = new URLSearchParams(window.location.search).get('book')
+      chapterRequest.current++
+      setReadingChapter(false)
       setCapitolCitit(null)
       setEroare('')
       if (!bookId || !/^[1-9]\d*$/.test(bookId)) {
@@ -64,7 +67,7 @@ export default function PublicCatalog({ language, t }) {
   }, [])
 
   useEffect(() => {
-    const showCatalog = () => { bookRequest.current++; setOpeningBook(null); setCarteSelectata(null); setCapitolCitit(null); setEroare('') }
+    const showCatalog = () => { bookRequest.current++; chapterRequest.current++; setReadingChapter(false); setOpeningBook(null); setCarteSelectata(null); setCapitolCitit(null); setEroare('') }
     const showSearch = () => { showCatalog(); window.setTimeout(() => document.getElementById('catalog-search')?.focus(), 0) }
     window.addEventListener('creatorhub:catalog', showCatalog)
     window.addEventListener('creatorhub:search', showSearch)
@@ -91,6 +94,8 @@ export default function PublicCatalog({ language, t }) {
   }, [carti, cautare, categorieActiva, language, sortOrder])
 
   async function deschideCarte(carteId) {
+    chapterRequest.current++
+    setReadingChapter(false)
     setEroare('')
     setCapitolCitit(null)
     setLibraryMessage('')
@@ -123,14 +128,17 @@ export default function PublicCatalog({ language, t }) {
 
   async function citesteCapitol(capitolId) {
     setEroare('')
+    const version = ++chapterRequest.current
     setReadingChapter(true)
     try {
-      setCapitolCitit(await requestJson(`/capitole/${capitolId}/citire`))
+      const chapter = await requestJson(`/capitole/${capitolId}/citire`)
+      if (version !== chapterRequest.current) return
+      setCapitolCitit(chapter)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (error) {
-      setEroare(messageFrom(error))
+      if (version === chapterRequest.current) setEroare(messageFrom(error))
     } finally {
-      setReadingChapter(false)
+      if (version === chapterRequest.current) setReadingChapter(false)
     }
   }
 
@@ -168,7 +176,7 @@ export default function PublicCatalog({ language, t }) {
     return <ReaderPage chapter={capitolCitit} book={carteSelectata} error={eroare} busy={readingChapter} t={t}
       previous={chapterIndex > 0 ? carteSelectata.capitole[chapterIndex - 1] : null}
       next={chapterIndex >= 0 ? carteSelectata.capitole[chapterIndex + 1] : null}
-      onRead={citesteCapitol} onBack={() => { setEroare(''); setCapitolCitit(null) }} />
+      onRead={citesteCapitol} onBack={() => { chapterRequest.current++; setReadingChapter(false); setEroare(''); setCapitolCitit(null) }} />
   }
 
   if (carteSelectata) {
