@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useText } from './languageContext'
-import ErrorNotice from './ErrorNotice'
+import { useText } from '../languageContext'
+import ErrorNotice from '../ErrorNotice'
 
 export default function ChapterEbook({ chapter, onChanged }) {
   const text = useText()
