@@ -10,13 +10,13 @@ from sqlalchemy.orm import Session
 try:
     from ..account_router import require_user, same_origin
     from ..api_dependencies import get_db
-    from ..chapter_images import lock_editable_book
+    from .images import lock_editable_book
     from ..models import Capitole, Carti, Utilizatori, VideoCapitol
     from ..services.chapter_access import can_access
 except ImportError:
     from account_router import require_user, same_origin
     from api_dependencies import get_db
-    from chapter_images import lock_editable_book
+    from media.images import lock_editable_book
     from models import Capitole, Carti, Utilizatori, VideoCapitol
     from services.chapter_access import can_access
 

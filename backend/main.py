@@ -18,7 +18,7 @@ try:  # Compatibil cu `uvicorn backend.main:app` și `uvicorn main:app` din back
     from .authentication import authenticate_admin
     from .config import ADMIN_LEGACY_PREFIXES, ADMIN_PREFIX, FRONTEND_DIST_DIR
     from .studio.books import router as creator_router
-    from .chapter_images import router as chapter_images_router
+    from .media.images import router as chapter_images_router
     from .media.ebooks import router as chapter_ebooks_router
     from .media.videos import router as chapter_videos_router
     from .media.epubs import router as chapter_epubs_router
@@ -45,7 +45,7 @@ except ImportError:
     from authentication import authenticate_admin
     from config import ADMIN_LEGACY_PREFIXES, ADMIN_PREFIX, FRONTEND_DIST_DIR
     from studio.books import router as creator_router
-    from chapter_images import router as chapter_images_router
+    from media.images import router as chapter_images_router
     from media.ebooks import router as chapter_ebooks_router
     from media.videos import router as chapter_videos_router
     from media.epubs import router as chapter_epubs_router
