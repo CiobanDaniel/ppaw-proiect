@@ -2,16 +2,16 @@
 {% block title %}Nivele Abonament{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="m-0 text-success">Management Abonamente (Tiers)</h2>
-    <a href="/abonamente/creare" class="btn btn-success">Adaugă Nivel</a>
+    <h2 class="m-0 text-success">{{ tr("Management Abonamente (Tiers)", "Manage subscription plans") }}</h2>
+    <a href="/abonamente/creare" class="btn btn-success">{{ tr("Adaugă Nivel", "Add plan") }}</a>
 </div>
 <table class="table table-hover table-bordered align-middle shadow-sm">
     <thead class="table-dark">
         <tr>
-            <th>Nume Pachet</th>
-            <th>Preț (RON)</th>
-            <th>Beneficii</th>
-            <th class="text-center">Acțiuni</th>
+            <th>{{ tr("Nume Pachet", "Plan name") }}</th>
+            <th>{{ tr("Preț (RON)", "Price (RON)") }}</th>
+            <th>{{ tr("Beneficii", "Benefits") }}</th>
+            <th class="text-center">{{ tr("Acțiuni", "Actions") }}</th>
         </tr>
     </thead>
     <tbody>
@@ -21,9 +21,9 @@
             <td class="text-success fw-bold">{{ a.pret_real }} RON</td>
             <td><small>{{ a.descriere_beneficii }}</small></td>
             <td class="text-center">
-                <a href="/abonamente/editare/{{ a.id }}" class="btn btn-sm btn-outline-primary">Editare</a>
+                <a href="/abonamente/editare/{{ a.id }}" class="btn btn-sm btn-outline-primary">{{ tr("Editare", "Edit") }}</a>
                 <form action="/abonamente/stergere/{{ a.id }}" method="post" class="d-inline" onsubmit="return confirm('Ștergi logic nivelul? Abonamentele deja înregistrate rămân în baza de date.');">
-                    <button class="btn btn-sm btn-outline-danger">Ștergere</button>
+                    <button class="btn btn-sm btn-outline-danger">{{ tr("Ștergere", "Delete") }}</button>
                 </form>
             </td>
         </tr>
