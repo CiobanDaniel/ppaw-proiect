@@ -12,14 +12,14 @@ try:
     from ..chapter_epubs import MAX_EPUB_BYTES, looks_like_epub
     from ..chapter_videos import MAX_VIDEO_BYTES, byte_range
     from ..models import MediaRevizie, Utilizatori
-    from ..revision_ebooks import EbookChange, get_target, update_revision
+    from .revision_ebooks import EbookChange, get_target, update_revision
 except ImportError:
     from account_router import require_user, same_origin
     from api_dependencies import get_db
     from chapter_epubs import MAX_EPUB_BYTES, looks_like_epub
     from chapter_videos import MAX_VIDEO_BYTES, byte_range
     from models import MediaRevizie, Utilizatori
-    from revision_ebooks import EbookChange, get_target, update_revision
+    from studio.revision_ebooks import EbookChange, get_target, update_revision
 
 router = APIRouter(prefix='/api/studio/carti', tags=['Media revizie'])
 MediaKind = Literal['epub', 'video']

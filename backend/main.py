@@ -29,7 +29,7 @@ try:  # Compatibil cu `uvicorn backend.main:app` și `uvicorn main:app` din back
     from .commerce.subscriptions import router as subscriptions_router
     from .studio.revisions import router as book_revisions_router
     from .revision_images import router as revision_images_router
-    from .revision_ebooks import router as revision_ebooks_router
+    from .studio.revision_ebooks import router as revision_ebooks_router
     from .studio.revision_media import router as revision_media_router
     from .studio.chapters import router as studio_chapters_router
     from .crud import SessionLocal
@@ -56,7 +56,7 @@ except ImportError:
     from commerce.subscriptions import router as subscriptions_router
     from studio.revisions import router as book_revisions_router
     from revision_images import router as revision_images_router
-    from revision_ebooks import router as revision_ebooks_router
+    from studio.revision_ebooks import router as revision_ebooks_router
     from studio.revision_media import router as revision_media_router
     from studio.chapters import router as studio_chapters_router
     from crud import SessionLocal

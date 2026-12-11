@@ -8,12 +8,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 try:
-    from .account_router import require_user, same_origin
-    from .api_dependencies import get_db
-    from .chapter_ebooks import MAX_PDF_BYTES, looks_like_pdf
-    from .models import EbookRevizie, RevizieCarte, Utilizatori
-    from .revision_images import chapter_key
-    from .services.book_revisions import BookRevisions
+    from ..account_router import require_user, same_origin
+    from ..api_dependencies import get_db
+    from ..chapter_ebooks import MAX_PDF_BYTES, looks_like_pdf
+    from ..models import EbookRevizie, RevizieCarte, Utilizatori
+    from ..revision_images import chapter_key
+    from ..services.book_revisions import BookRevisions
 except ImportError:
     from account_router import require_user, same_origin
     from api_dependencies import get_db

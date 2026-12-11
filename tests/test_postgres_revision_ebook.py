@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from backend.chapter_ebooks import download_pdf, upload_pdf
 from backend.crud import DATABASE_URL
 from backend.models import Utilizatori
-from backend.revision_ebooks import EbookChange, download_revision_pdf, remove_revision_pdf, upload_revision_pdf
+from backend.studio.revision_ebooks import EbookChange, download_revision_pdf, remove_revision_pdf, upload_revision_pdf
 from backend.services.book_revisions import BookRevisions
 from backend.services.creator_studio import CreatorStudio
 from backend.services.studio_chapters import StudioChapters
