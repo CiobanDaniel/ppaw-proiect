@@ -3,23 +3,23 @@
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
   <div>
-    <h1 class="h3">Loguri live</h1>
-    <p class="mb-1">Ultimele 300 de evenimente ale aplicației, din procesul curent.</p>
-    <small>Actualizare la fiecare 2 secunde. Evenimentele se pierd la repornire.</small>
+    <h1 class="h3">{{ tr("Loguri live", "Live logs") }}</h1>
+    <p class="mb-1">{{ tr("Ultimele 300 de evenimente ale aplicației, din procesul curent.", "The latest 300 application events from the current process.") }}</p>
+    <small>{{ tr("Actualizare la fiecare 2 secunde. Evenimentele se pierd la repornire.", "Updated every 2 seconds. Events are lost on restart.") }}</small>
   </div>
-  <button type="button" class="btn btn-outline-primary" id="log-pause">Pauză</button>
+  <button type="button" class="btn btn-outline-primary" id="log-pause">{{ tr("Pauză", "Pause") }}</button>
 </div>
 <div class="row g-3 mb-3">
-  <div class="col-md-4"><label for="log-level" class="form-label">Nivel</label>
-    <select id="log-level" class="form-select"><option value="">Toate nivelurile</option><option>INFO</option><option>WARNING</option><option>ERROR</option><option>CRITICAL</option></select>
+  <div class="col-md-4"><label for="log-level" class="form-label">{{ tr("Nivel", "Plan") }}</label>
+    <select id="log-level" class="form-select"><option value="">{{ tr("Toate nivelurile", "All levels") }}</option><option>INFO</option><option>WARNING</option><option>ERROR</option><option>CRITICAL</option></select>
   </div>
-  <div class="col-md-8"><label for="log-search" class="form-label">Caută în sursă sau mesaj</label>
+  <div class="col-md-8"><label for="log-search" class="form-label">{{ tr("Caută în sursă sau mesaj", "Search source or message") }}</label>
     <input id="log-search" type="search" class="form-control" autocomplete="off" placeholder="De exemplu: categorie">
   </div>
 </div>
-<p id="log-status" role="status" class="small">Se încarcă evenimentele…</p>
+<p id="log-status" role="status" class="small">{{ tr("Se încarcă evenimentele…", "Loading events…") }}</p>
 <div class="table-responsive"><table class="table table-striped align-middle">
-  <thead><tr><th>Ora locală</th><th>Nivel</th><th>Sursă</th><th>Mesaj</th></tr></thead>
+  <thead><tr><th>{{ tr("Ora locală", "Local time") }}</th><th>{{ tr("Nivel", "Plan") }}</th><th>{{ tr("Sursă", "Source") }}</th><th>{{ tr("Mesaj", "Message") }}</th></tr></thead>
   <tbody id="log-rows"></tbody>
 </table></div>
 <script>
