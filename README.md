@@ -100,6 +100,7 @@ Ambele comenzi sunt suportate.
 | Adresă | Acces |
 | --- | --- |
 | [Platformă publică](http://127.0.0.1:8080/) | Public; catalog și capitole gratuite |
+| [Cont](http://127.0.0.1:8080/account) și [studio](http://127.0.0.1:8080/studio) | Cont comun; pagini separate pentru creator și cititor |
 | [Login admin](http://127.0.0.1:8080/admin/login) | Cont cu rol `admin` |
 | [MVC admin](http://127.0.0.1:8080/admin) | Sesiune admin |
 | [Loguri live](http://127.0.0.1:8080/admin/loguri) | Sesiune admin; evenimentele recente ale aplicației |
@@ -125,6 +126,8 @@ Ambele comenzi sunt suportate.
 - Cărțile publicate pot avea o revizie privată în `revizii_carti`. Autorul poate edita textul și imaginile capitolelor existente și poate adăuga capitole noi. Imaginile noi sunt private până la publicarea reviziei; eliminarea imaginilor publicate devine definitivă la publicare. Dacă versiunea publică sau revizia se schimbă în altă sesiune, publicarea este blocată; resetarea la versiunea publicată înlocuiește revizia după confirmare. Ștergerea capitolelor publicate din revizie nu este încă disponibilă.
 
 După modificări în frontend rulează `npm run build` în directorul `frontend`, apoi repornește aplicația. Verificarea creatorilor este demonstrativă; nu există încă integrare cu o bancă sau cu un serviciu de verificare a identității.
+
+Platforma React are pagini separate pentru cont, studio, bibliotecă, puncte, abonamente și venituri, cu preferințe de limbă și temă păstrate în browser. Titlurile, descrierile și alte date introduse de utilizatori nu sunt traduse automat. Panoul MVC administrativ folosește încă propriile template-uri în limba română; traducerea sa completă nu este încă implementată. Pentru erorile API fără o traducere dedicată, interfața engleză afișează un mesaj general.
 
 ## Economie simulată
 
