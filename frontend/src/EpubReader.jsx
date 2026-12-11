@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ErrorNotice from './ErrorNotice'
 
 export default function EpubReader({ chapterId, t }) {
   const [sections, setSections] = useState(null)
@@ -16,7 +17,7 @@ export default function EpubReader({ chapterId, t }) {
     } catch (err) { setError(err.message) } finally { setLoading(false) }
   }
   return <section aria-label={t('epubOpen')}>
-    {error && <p role="alert">{error}</p>}
+    <ErrorNotice message={error} />
     {!sections ? <button type="button" disabled={loading} onClick={open}>{loading ? t('loading') : t('epubOpen')}</button> : <>
       <p>{t('epubTextOnly')}</p>
       <p>{index + 1} / {sections.length}</p>

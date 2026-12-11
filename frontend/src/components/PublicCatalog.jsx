@@ -3,6 +3,7 @@ import ChapterContent from '../ChapterContent'
 import EpubReader from '../EpubReader'
 import ChapterComments from '../ChapterComments'
 import { messageFrom, requestJson } from '../api'
+import ErrorNotice from '../ErrorNotice'
 
 export default function PublicCatalog({ language, t }) {
   const [carti, setCarti] = useState([])
@@ -19,6 +20,13 @@ export default function PublicCatalog({ language, t }) {
       .then(setCarti)
       .catch((error) => setEroare(messageFrom(error)))
       .finally(() => setIncarca(false))
+  }, [])
+
+  useEffect(() => {
+    const bookId = new URLSearchParams(window.location.search).get('book')
+    if (bookId && /^[1-9]\d*$/.test(bookId)) {
+      requestJson(`/carti/${bookId}`).then(setCarteSelectata).catch((error) => setEroare(messageFrom(error)))
+    }
   }, [])
 
   useEffect(() => {
@@ -130,7 +138,7 @@ export default function PublicCatalog({ language, t }) {
     return (
       <main className="detail-shell">
         <button className="back-link" onClick={() => setCarteSelectata(null)}>← {t('backCatalog')}</button>
-        {eroare && <div className="notice error" role="alert">{eroare}</div>}
+        <ErrorNotice message={eroare} className="notice error" />
         {libraryMessage && <p role="status">{libraryMessage}</p>}
         <section className="book-detail">
           <div className="book-cover large-cover" aria-hidden="true">
@@ -174,7 +182,7 @@ export default function PublicCatalog({ language, t }) {
       </header>
       <section className="catalog" id="catalog" aria-labelledby="catalog-title">
         <div className="section-heading"><div><p className="eyebrow">{t('catalog')}</p><h2 id="catalog-title">{t('browse')}</h2><p className="section-subtitle">{t('sectionSubtitle')}</p></div><span>{cartiFiltrate.length} {t('available')}</span></div>
-        {eroare && <div className="notice error" role="alert">{eroare}</div>}
+        <ErrorNotice message={eroare} className="notice error" />
         <div className="catalog-tools"><label className="search-field">{t('search')}<input id="catalog-search" type="search" value={cautare} onChange={(event) => setCautare(event.target.value)} placeholder={t('placeholder')} /></label><div className="category-filters" aria-label={t('categories')}>{categorii.map((categorie) => <button key={categorie} type="button" className={categorieActiva === categorie ? 'filter-button active' : 'filter-button'} onClick={() => setCategorieActiva(categorie)}>{categorie === '__all__' ? t('all') : categorie}</button>)}</div></div>
         {incarca ? <p className="loading">{t('loading')}</p> : (
           <div className="book-grid">{cartiFiltrate.map((carte) => (

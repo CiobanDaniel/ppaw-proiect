@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ErrorNotice from './ErrorNotice'
 
 export default function ChapterComments({ chapterId, t }) {
   const [comments, setComments] = useState([])
@@ -45,7 +46,7 @@ export default function ChapterComments({ chapterId, t }) {
   }
 
   return <section aria-label={t('comments')}>
-    <h2>{t('comments')}</h2>{error && <p role="alert">{error}</p>}
+    <h2>{t('comments')}</h2><ErrorNotice message={error} />
     {user ? <form onSubmit={submit}><label>{t('commentWrite')}<textarea value={content} maxLength="2000" required onChange={(event) => setContent(event.target.value)} /></label><button disabled={busy}>{t('commentSend')}</button></form> : <p>{t('commentLogin')}</p>}
     {comments.length === 0 ? <p>{t('noComments')}</p> : <ul>{comments.map((comment) => <li key={comment.id}>
       <strong>{comment.autor}</strong> <small>{comment.data_crearii ? new Date(comment.data_crearii).toLocaleString() : ''}</small>
