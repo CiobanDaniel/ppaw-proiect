@@ -53,3 +53,7 @@ export function translator(language) {
   const selected = messages[language] || messages.ro
   return (key) => selected[key] || messages.ro[key] || key
 }
+
+export function isEnglishInterfaceMessage(message) {
+  return Object.values(messages.en).includes(message)
+}
