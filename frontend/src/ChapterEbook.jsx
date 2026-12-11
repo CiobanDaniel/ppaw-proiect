@@ -1,6 +1,9 @@
 import { useState } from 'react'
+import { useText } from './languageContext'
+import ErrorNotice from './ErrorNotice'
 
 export default function ChapterEbook({ chapter, onChanged }) {
+  const text = useText()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -20,7 +23,7 @@ export default function ChapterEbook({ chapter, onChanged }) {
   }
 
   async function remove() {
-    if (!window.confirm('Ștergi definitiv PDF-ul acestui capitol?')) return
+    if (!window.confirm(text('Ștergi definitiv PDF-ul acestui capitol?', 'Permanently delete this chapter PDF?'))) return
     setBusy(true); setError('')
     try {
       const response = await fetch(`/api/ebookuri/capitol/${chapter.id}/stergere`, {
@@ -32,16 +35,16 @@ export default function ChapterEbook({ chapter, onChanged }) {
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
 
-  return <section aria-label="PDF capitol">
-    <h4>Fișier PDF</h4>
-    <p>Un fișier PDF per capitol, maximum 20 MiB.</p>
-    {error && <p role="alert">{error}</p>}
+  return <section aria-label={text('PDF capitol', 'Chapter PDF')}>
+    <h4>{text('Fișier PDF', 'PDF file')}</h4>
+    <p>{text('Un fișier PDF per capitol, maximum 20 MiB.', 'One PDF per chapter, maximum 20 MiB.')}</p>
+    <ErrorNotice message={error} />
     {chapter.ebook ? <div className="image-actions">
-      <a href={`/api/ebookuri/capitol/${chapter.id}`}>Descarcă PDF-ul ({(chapter.ebook.dimensiune / 1048576).toFixed(2)} MiB)</a>
-      <button type="button" disabled={busy} onClick={remove}>Șterge PDF-ul</button>
+      <a href={`/api/ebookuri/capitol/${chapter.id}`}>{text('Descarcă PDF-ul', 'Download PDF')} ({(chapter.ebook.dimensiune / 1048576).toFixed(2)} MiB)</a>
+      <button type="button" disabled={busy} onClick={remove}>{text('Șterge PDF-ul', 'Delete PDF')}</button>
     </div> : <form className="account-form" onSubmit={upload}>
-      <label>Fișier PDF<input type="file" name="fisier" accept="application/pdf,.pdf" required /></label>
-      <button type="submit" disabled={busy}>{busy ? 'Se încarcă…' : 'Adaugă PDF-ul'}</button>
+      <label>{text('Fișier PDF', 'PDF file')}<input type="file" name="fisier" accept="application/pdf,.pdf" required /></label>
+      <button type="submit" disabled={busy}>{busy ? text('Se încarcă…', 'Uploading…') : text('Adaugă PDF-ul', 'Add PDF')}</button>
     </form>}
   </section>
 }
