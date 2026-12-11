@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import CreatorStudio from './CreatorStudio'
+import CreatorStudio from './studio/CreatorStudio'
 import { useText } from './languageContext'
 import ErrorNotice from './ErrorNotice'
 

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import DraftEditor from './studio/DraftEditor'
-import RevisionEditor from './studio/RevisionEditor'
-import { useText } from './languageContext'
-import ErrorNotice from './ErrorNotice'
+import DraftEditor from './DraftEditor'
+import RevisionEditor from './RevisionEditor'
+import { useText } from '../languageContext'
+import ErrorNotice from '../ErrorNotice'
 
 async function requestStudio(options = {}) {
   const response = await fetch('/api/studio/carti', {
