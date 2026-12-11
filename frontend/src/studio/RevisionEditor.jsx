@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import ChapterContent from '../ChapterContent'
+import ChapterContent from '../reader/ChapterContent'
 import RevisionImages from './RevisionImages'
 import RevisionEbook from './RevisionEbook'
 import RevisionMedia from './RevisionMedia'

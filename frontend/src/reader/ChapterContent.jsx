@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { useText } from './languageContext'
+import { useText } from '../languageContext'
 
 function inline(text) {
   return text.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g).map((part, index) => {
