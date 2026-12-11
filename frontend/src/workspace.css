@@ -104,3 +104,5 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
 .reader-book-title { color: var(--muted); font-size: .9rem; margin: 0 0 .75rem; }
 .reader-chapter-nav { display: flex; justify-content: space-between; gap: .75rem; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1rem; }
+
+.chapter-actions { display: flex; flex-wrap: wrap; gap: .5rem; }

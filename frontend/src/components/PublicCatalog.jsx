@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ReaderPage from '../reader/ReaderPage'
+import PublicationPage from './PublicationPage'
 import { messageFrom, requestJson } from '../api'
 import ErrorNotice from '../ErrorNotice'
 
@@ -8,6 +9,7 @@ export default function PublicCatalog({ language, t }) {
   const [carteSelectata, setCarteSelectata] = useState(null)
   const [capitolCitit, setCapitolCitit] = useState(null)
   const [readingChapter, setReadingChapter] = useState(false)
+  const [actionBusy, setActionBusy] = useState(false)
   const [incarca, setIncarca] = useState(true)
   const [eroare, setEroare] = useState('')
   const [cautare, setCautare] = useState('')
@@ -105,7 +107,7 @@ export default function PublicCatalog({ language, t }) {
   }
 
   async function adaugaBiblioteca() {
-    setEroare(''); setLibraryMessage('')
+    setEroare(''); setLibraryMessage(''); setActionBusy(true)
     try {
       const response = await fetch(`/api/cont/biblioteca/${carteSelectata.id}`, {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}',
@@ -113,7 +115,7 @@ export default function PublicCatalog({ language, t }) {
       const data = await response.json().catch(() => null)
       if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : t('libraryError'))
       setLibraryMessage('libraryAdded')
-    } catch (error) { setEroare(messageFrom(error)) }
+    } catch (error) { setEroare(messageFrom(error)) } finally { setActionBusy(false) }
   }
 
   async function citesteCapitol(capitolId) {
@@ -131,7 +133,7 @@ export default function PublicCatalog({ language, t }) {
 
   async function deblocheazaCapitol(capitol) {
     if (!window.confirm(`${t('unlockConfirm')} ${capitol.cost_puncte} ${t('points')}?`)) return
-    setEroare('')
+    setEroare(''); setActionBusy(true)
     try {
       const response = await fetch(`/api/v1/capitole/${capitol.id}/deblocare`, {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
@@ -141,12 +143,12 @@ export default function PublicCatalog({ language, t }) {
       if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : t('unlockError'))
       window.dispatchEvent(new CustomEvent('creatorhub:points', { detail: data.puncte }))
       await citesteCapitol(capitol.id)
-    } catch (error) { setEroare(messageFrom(error)) }
+    } catch (error) { setEroare(messageFrom(error)) } finally { setActionBusy(false) }
   }
 
   async function ramburseazaCapitol(capitol) {
     if (!window.confirm(t('refundConfirm'))) return
-    setEroare('')
+    setEroare(''); setActionBusy(true)
     try {
       const response = await fetch(`/api/v1/capitole/${capitol.id}/rambursare`, {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}',
@@ -155,7 +157,7 @@ export default function PublicCatalog({ language, t }) {
       if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : t('refundError'))
       window.dispatchEvent(new CustomEvent('creatorhub:points', { detail: data.puncte }))
       setLibraryMessage('refundDone')
-    } catch (error) { setEroare(messageFrom(error)) }
+    } catch (error) { setEroare(messageFrom(error)) } finally { setActionBusy(false) }
   }
 
   if (capitolCitit) {
@@ -167,36 +169,10 @@ export default function PublicCatalog({ language, t }) {
   }
 
   if (carteSelectata) {
-    return (
-      <main className="detail-shell">
-        <button className="back-link" onClick={() => { window.history.pushState({}, '', '/'); setCarteSelectata(null); setEroare('') }}>← {t('backCatalog')}</button>
-        <ErrorNotice message={eroare} className="notice error" />
-        {libraryMessage && <p role="status">{t(libraryMessage)}</p>}
-        <section className="book-detail">
-          <div className="book-cover large-cover" aria-hidden="true">
-            {carteSelectata.url_imagine_coperta ? <img src={carteSelectata.url_imagine_coperta} alt="" /> : 'CH'}
-          </div>
-          <div>
-            <p className="eyebrow">{carteSelectata.autor || t('author')}</p>
-            <h1>{carteSelectata.titlu}</h1>
-            <p className="description">{carteSelectata.descriere || t('pending')}</p>
-            <button type="button" onClick={adaugaBiblioteca}>{t('libraryAdd')}</button>
-            {carteSelectata.categorii.length > 0 && <div className="tags">{carteSelectata.categorii.map((categorie) => <span key={categorie}>{categorie}</span>)}</div>}
-          </div>
-        </section>
-        <section className="chapters" aria-labelledby="chapters-title">
-          <h2 id="chapters-title">{t('chapters')}</h2>
-          {carteSelectata.capitole.length === 0 ? <p>{t('noChapters')}</p> : (
-            <ol>{carteSelectata.capitole.map((capitol) => (
-              <li key={capitol.id}>
-                <div><strong>{capitol.numar_capitol}. {capitol.titlu}</strong><small>{capitol.este_gratuit ? t('guest') : `${capitol.cost_puncte} ${t('points')}`}</small></div>
-                <div><button className="primary-button" type="button" disabled={readingChapter} onClick={() => citesteCapitol(capitol.id)}>{t('read')}</button>{!capitol.este_gratuit && <><button type="button" onClick={() => deblocheazaCapitol(capitol)}>{t('unlock')}</button><button type="button" onClick={() => ramburseazaCapitol(capitol)}>{t('refund')}</button></>}</div>
-              </li>
-            ))}</ol>
-          )}
-        </section>
-      </main>
-    )
+    return <PublicationPage book={carteSelectata} error={eroare} message={libraryMessage}
+      busy={readingChapter || actionBusy} t={t} onLibrary={adaugaBiblioteca} onRead={citesteCapitol}
+      onUnlock={deblocheazaCapitol} onRefund={ramburseazaCapitol}
+      onBack={() => { window.history.pushState({}, '', '/'); setCarteSelectata(null); setEroare('') }} />
   }
 
   return (
