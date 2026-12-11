@@ -2,17 +2,17 @@
 {% block title %}Evenimente Promoționale{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="m-0 text-primary">Evenimente Promoționale</h2>
-    <a href="/evenimente/creare" class="btn btn-primary">Adaugă Eveniment</a>
+    <h2 class="m-0 text-primary">{{ tr("Evenimente Promoționale", "Promotional events") }}</h2>
+    <a href="/evenimente/creare" class="btn btn-primary">{{ tr("Adaugă Eveniment", "Add event") }}</a>
 </div>
 <table class="table table-hover table-bordered align-middle shadow-sm">
     <thead class="table-dark">
         <tr>
-            <th>Nume Eveniment</th>
-            <th>Bonus Puncte</th>
-            <th>Perioada</th>
-            <th>Stare</th>
-            <th class="text-center">Acțiuni</th>
+            <th>{{ tr("Nume Eveniment", "Event name") }}</th>
+            <th>{{ tr("Bonus Puncte", "Bonus points") }}</th>
+            <th>{{ tr("Perioada", "Period") }}</th>
+            <th>{{ tr("Stare", "Status") }}</th>
+            <th class="text-center">{{ tr("Acțiuni", "Actions") }}</th>
         </tr>
     </thead>
     <tbody>
@@ -20,18 +20,18 @@
         <tr>
             <td class="fw-bold">{{ e.nume }}</td>
             <td class="text-success fw-bold">+{{ e.recompensa_puncte }} puncte</td>
-            <td><small>{{ e.data_inceput.strftime('%d-%m-%Y %H:%M') }}<br>până la<br>{{ e.data_sfarsit.strftime('%d-%m-%Y %H:%M') }}</small></td>
+            <td><small>{{ e.data_inceput.strftime('%d-%m-%Y %H:%M') }}<br>{{ tr("până la", "until") }}<br>{{ e.data_sfarsit.strftime('%d-%m-%Y %H:%M') }}</small></td>
             <td>
                 {% if e.este_activ %}
-                    <span class="badge bg-success">Activ</span>
+                    <span class="badge bg-success">{{ tr("Activ", "Active") }}</span>
                 {% else %}
-                    <span class="badge bg-secondary">Inactiv</span>
+                    <span class="badge bg-secondary">{{ tr("Inactiv", "Inactive") }}</span>
                 {% endif %}
             </td>
             <td class="text-center">
-                <a href="/evenimente/editare/{{ e.id }}" class="btn btn-sm btn-outline-primary">Modifică</a>
+                <a href="/evenimente/editare/{{ e.id }}" class="btn btn-sm btn-outline-primary">{{ tr("Modifică", "Edit") }}</a>
                 <form action="/evenimente/stergere/{{ e.id }}" method="post" class="d-inline" onsubmit="return confirm('Ștergi definitiv evenimentul promoțional?');">
-                    <button class="btn btn-sm btn-outline-danger">Ștergere</button>
+                    <button class="btn btn-sm btn-outline-danger">{{ tr("Ștergere", "Delete") }}</button>
                 </form>
             </td>
         </tr>
