@@ -2,16 +2,16 @@
 {% block title %}Categorii{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="m-0 text-primary">Management Categorii</h2>
-    <a href="/categorii/creare" class="btn btn-primary">Adaugă Categorie</a>
+    <h2 class="m-0 text-primary">{{ tr("Management Categorii", "Manage categories") }}</h2>
+    <a href="/categorii/creare" class="btn btn-primary">{{ tr("Adaugă Categorie", "Add category") }}</a>
 </div>
 <table class="table table-hover table-bordered align-middle shadow-sm">
     <thead class="table-dark">
         <tr>
             <th>ID</th>
-            <th>Nume</th>
-            <th>Descriere</th>
-            <th class="text-center">Acțiuni</th>
+            <th>{{ tr("Nume", "Name") }}</th>
+            <th>{{ tr("Descriere", "Description") }}</th>
+            <th class="text-center">{{ tr("Acțiuni", "Actions") }}</th>
         </tr>
     </thead>
     <tbody>
@@ -21,9 +21,9 @@
             <td class="fw-bold">{{ c.nume }}</td>
             <td>{{ c.descriere if c.descriere else '-' }}</td>
             <td class="text-center">
-                <a href="/categorii/editare/{{ c.id }}" class="btn btn-sm btn-outline-primary">Editare</a>
+                <a href="/categorii/editare/{{ c.id }}" class="btn btn-sm btn-outline-primary">{{ tr("Editare", "Edit") }}</a>
                 <form action="/categorii/stergere/{{ c.id }}" method="post" class="d-inline" onsubmit="return confirm('Ștergi definitiv categoria? Legăturile ei cu cărțile vor fi eliminate.');">
-                    <button class="btn btn-sm btn-outline-danger">Ștergere</button>
+                    <button class="btn btn-sm btn-outline-danger">{{ tr("Ștergere", "Delete") }}</button>
                 </form>
             </td>
         </tr>
