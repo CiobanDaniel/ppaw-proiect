@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import { useText } from './languageContext'
 
 function inline(text) {
   return text.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g).map((part, index) => {
@@ -14,6 +15,7 @@ function renderImage(image, key) {
 }
 
 export default function ChapterContent({ content, format, images = [] }) {
+  const text = useText()
   if (format !== 'markdown') return <><div className="reader-content">{content}</div>{images.map((image) => renderImage(image, `${image.sursa || 'public'}-${image.id}`))}</>
   const lines = content.split('\n')
   const imageMap = new Map(images.map((image) => [`${image.sursa === 'revizie' ? 'r' : 'p'}:${image.id}`, image]))
@@ -26,7 +28,7 @@ export default function ChapterContent({ content, format, images = [] }) {
     const imageRef = reference(line)
     if (imageRef) {
       const image = imageMap.get(imageRef)
-      return image ? renderImage(image, `inline-${index}`) : <p key={index}>Imagine indisponibilă.</p>
+      return image ? renderImage(image, `inline-${index}`) : <p key={index}>{text('Imagine indisponibilă.', 'Image unavailable.')}</p>
     }
     const heading = /^(#{1,3})\s+(.+)$/.exec(line)
     if (heading) {
