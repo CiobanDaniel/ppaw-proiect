@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Loguri live · Admin{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <h1 class="h3">Loguri live</h1>
+    <p class="mb-1">Ultimele 300 de evenimente ale aplicației, din procesul curent.</p>
+    <small>Actualizare la fiecare 2 secunde. Evenimentele se pierd la repornire.</small>
+  </div>
+  <button type="button" class="btn btn-outline-primary" id="log-pause">Pauză</button>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><label for="log-level" class="form-label">Nivel</label>
+    <select id="log-level" class="form-select"><option value="">Toate nivelurile</option><option>INFO</option><option>WARNING</option><option>ERROR</option><option>CRITICAL</option></select>
+  </div>
+  <div class="col-md-8"><label for="log-search" class="form-label">Caută în sursă sau mesaj</label>
+    <input id="log-search" type="search" class="form-control" autocomplete="off" placeholder="De exemplu: categorie">
+  </div>
+</div>
+<p id="log-status" role="status" class="small">Se încarcă evenimentele…</p>
+<div class="table-responsive"><table class="table table-striped align-middle">
+  <thead><tr><th>Ora locală</th><th>Nivel</th><th>Sursă</th><th>Mesaj</th></tr></thead>
+  <tbody id="log-rows"></tbody>
+</table></div>
+<script>
+(() => {
+  const rows = document.getElementById('log-rows');
+  const status = document.getElementById('log-status');
+  const level = document.getElementById('log-level');
+  const search = document.getElementById('log-search');
+  const pause = document.getElementById('log-pause');
+  let events = [], paused = false, timer = null, loading = false;
+  function render() {
+    const query = search.value.trim().toLocaleLowerCase();
+    const filtered = events.filter((event) => (!level.value || event.level === level.value) &&
+      `${event.source} ${event.message}`.toLocaleLowerCase().includes(query));
+    rows.replaceChildren();
+    for (const event of filtered) {
+      const row = document.createElement('tr');
+      for (const value of [new Date(event.time).toLocaleString(), event.level, event.source, event.message]) {
+        const cell = document.createElement('td'); cell.textContent = value; row.append(cell);
+      }
+      rows.append(row);
+    }
+    status.textContent = `${filtered.length} evenimente afișate din ${events.length}. ${paused ? 'Actualizare întreruptă.' : 'Actualizare activă.'}`;
+  }
+  async function refresh() {
+    if (paused || loading) return;
+    loading = true;
+    try {
+      const response = await fetch('/admin/loguri/date', { cache: 'no-store', credentials: 'same-origin' });
+      if (response.redirected || !response.ok || !response.headers.get('content-type')?.includes('application/json')) throw new Error('Sesiunea a expirat sau serverul nu este disponibil.');
+      const data = await response.json();
+      if (!paused) { events = data.events; render(); }
+    } catch (error) { status.textContent = error.message; }
+    finally { loading = false; if (!paused) timer = setTimeout(refresh, 2000); }
+  }
+  pause.addEventListener('click', () => {
+    paused = !paused; pause.textContent = paused ? 'Reia actualizarea' : 'Pauză';
+    clearTimeout(timer); render(); if (!paused) refresh();
+  });
+  level.addEventListener('change', render);
+  search.addEventListener('input', render);
+  refresh();
+})();
+</script>
+{% endblock %}

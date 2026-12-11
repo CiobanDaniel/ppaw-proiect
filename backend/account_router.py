@@ -54,7 +54,7 @@ class WithdrawalData(BaseModel):
 
 def user_data(db: Session, user: Utilizatori) -> dict:
     return {'id': user.id, 'nume_utilizator': user.nume_utilizator,
-            'email': user.email, 'este_admin': bool(get_active_admin(db, user.id))}
+            'email': user.email, 'puncte': user.puncte or 0, 'este_admin': bool(get_active_admin(db, user.id))}
 
 
 @router.get('/me')

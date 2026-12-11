@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 from fastapi import HTTPException
 
-from backend.chapter_images import ImageOrder, delete_image, get_image, image_type, reorder_images
+from backend.media.images import ImageOrder, delete_image, get_image, image_type, reorder_images
 
 
 class ImageTests(unittest.TestCase):
@@ -14,7 +14,7 @@ class ImageTests(unittest.TestCase):
         self.assertEqual(image_type(b'RIFFxxxxWEBPabc'), 'image/webp')
         self.assertIsNone(image_type(b'<svg onload="alert(1)">'))
 
-    @patch('backend.chapter_images.AccessSessionService')
+    @patch('backend.services.chapter_access.AccessSessionService')
     def test_guest_cannot_read_private_image(self, sessions):
         db = MagicMock()
         image = SimpleNamespace(date=b'x', tip_mime='image/png')
@@ -26,7 +26,7 @@ class ImageTests(unittest.TestCase):
             get_image(1, SimpleNamespace(cookies={}), db)
         self.assertEqual(exc.exception.status_code, 404)
 
-    @patch('backend.chapter_images.lock_editable_book')
+    @patch('backend.media.images.lock_editable_book')
     def test_reorder_rejects_stale_or_duplicate_ids(self, lock):
         db = MagicMock()
         db.query.return_value.filter.return_value.order_by.return_value.with_for_update.return_value.all.return_value = [
@@ -38,7 +38,7 @@ class ImageTests(unittest.TestCase):
         db.commit.assert_not_called()
         lock.assert_called_once_with(db, 4, 10)
 
-    @patch('backend.chapter_images.lock_editable_book')
+    @patch('backend.media.images.lock_editable_book')
     def test_reorder_uses_two_stages_and_saves_requested_order(self, lock):
         db = MagicMock()
         first = SimpleNamespace(id=1, pozitie=1, text_alternativ='a')
@@ -50,7 +50,7 @@ class ImageTests(unittest.TestCase):
         db.commit.assert_called_once()
         lock.assert_called_once()
 
-    @patch('backend.chapter_images.lock_editable_book')
+    @patch('backend.media.images.lock_editable_book')
     def test_delete_missing_image_does_not_commit(self, lock):
         db = MagicMock()
         db.query.return_value.filter.return_value.with_for_update.return_value.first.return_value = None

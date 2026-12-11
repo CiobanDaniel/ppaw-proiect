@@ -17,14 +17,24 @@ try:  # Compatibil cu `uvicorn backend.main:app` și `uvicorn main:app` din back
     from .authorization import get_active_admin
     from .authentication import authenticate_admin
     from .config import ADMIN_LEGACY_PREFIXES, ADMIN_PREFIX, FRONTEND_DIST_DIR
-    from .creator_router import router as creator_router
-    from .chapter_images import router as chapter_images_router
-    from .book_revisions_router import router as book_revisions_router
-    from .revision_images import router as revision_images_router
-    from .studio_chapters_router import router as studio_chapters_router
+    from .studio.books import router as creator_router
+    from .media.images import router as chapter_images_router
+    from .media.ebooks import router as chapter_ebooks_router
+    from .media.videos import router as chapter_videos_router
+    from .media.epubs import router as chapter_epubs_router
+    from .catalog.access import router as chapter_access_router
+    from .catalog.comments import router as chapter_comments_router
+    from .catalog.library import router as library_router
+    from .commerce.points import router as point_purchases_router
+    from .commerce.subscriptions import router as subscriptions_router
+    from .studio.revisions import router as book_revisions_router
+    from .studio.revision_images import router as revision_images_router
+    from .studio.revision_ebooks import router as revision_ebooks_router
+    from .studio.revision_media import router as revision_media_router
+    from .studio.chapters import router as studio_chapters_router
     from .crud import SessionLocal
     from .models import Utilizatori
-    from .public_catalog_router import public_catalog_router
+    from .catalog.public import public_catalog_router
 except ImportError:
     from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, clear_access_cookie, set_access_cookie
     from account_router import router as account_router
@@ -34,14 +44,24 @@ except ImportError:
     from authorization import get_active_admin
     from authentication import authenticate_admin
     from config import ADMIN_LEGACY_PREFIXES, ADMIN_PREFIX, FRONTEND_DIST_DIR
-    from creator_router import router as creator_router
-    from chapter_images import router as chapter_images_router
-    from book_revisions_router import router as book_revisions_router
-    from revision_images import router as revision_images_router
-    from studio_chapters_router import router as studio_chapters_router
+    from studio.books import router as creator_router
+    from media.images import router as chapter_images_router
+    from media.ebooks import router as chapter_ebooks_router
+    from media.videos import router as chapter_videos_router
+    from media.epubs import router as chapter_epubs_router
+    from catalog.access import router as chapter_access_router
+    from catalog.comments import router as chapter_comments_router
+    from catalog.library import router as library_router
+    from commerce.points import router as point_purchases_router
+    from commerce.subscriptions import router as subscriptions_router
+    from studio.revisions import router as book_revisions_router
+    from studio.revision_images import router as revision_images_router
+    from studio.revision_ebooks import router as revision_ebooks_router
+    from studio.revision_media import router as revision_media_router
+    from studio.chapters import router as studio_chapters_router
     from crud import SessionLocal
     from models import Utilizatori
-    from public_catalog_router import public_catalog_router
+    from catalog.public import public_catalog_router
 
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -49,8 +69,18 @@ app.include_router(api_router)
 app.include_router(account_router)
 app.include_router(creator_router)
 app.include_router(chapter_images_router)
+app.include_router(chapter_ebooks_router)
+app.include_router(chapter_videos_router)
+app.include_router(chapter_epubs_router)
+app.include_router(chapter_access_router)
+app.include_router(chapter_comments_router)
+app.include_router(library_router)
+app.include_router(point_purchases_router)
+app.include_router(subscriptions_router)
 app.include_router(book_revisions_router)
 app.include_router(revision_images_router)
+app.include_router(revision_ebooks_router)
+app.include_router(revision_media_router)
 app.include_router(studio_chapters_router)
 app.include_router(public_catalog_router)
 app.include_router(admin_router)

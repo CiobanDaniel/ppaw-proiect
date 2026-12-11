@@ -1,21 +1,29 @@
 import datetime
 import os
-from sqlalchemy import create_engine, func, or_
+from sqlalchemy import create_engine, event, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 try:
     from .authorization import get_active_admin, list_active_admins
     from .models import Utilizatori, Carti
     from . import models as _models
+    from .services.memory_cache import cache
     import sys
     sys.modules.setdefault("models", _models)
 except ImportError:
     from authorization import get_active_admin, list_active_admins
     from models import Utilizatori, Carti
+    from services.memory_cache import cache
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg2://postgres:3903@localhost:5432/proiect_codefirst")
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
+@event.listens_for(SessionLocal, 'after_commit')
+def invalidate_local_cache_after_commit(session):
+    # Toate căile de scriere ale aplicației folosesc SessionLocal, inclusiv MVC și studio.
+    cache.clear()
 
 
 class AdminOperationError(Exception):
@@ -428,26 +436,27 @@ class PlatiAccessor:
 
         tranzactie_puncte = None
         utilizator = None
-        if plata.scop_plata == 'achizitie_puncte':
+        if plata.scop_plata in {'achizitie_puncte', 'abonament'}:
             tranzactie_initiala = self.db.query(TranzactiiPuncte).filter(
                 TranzactiiPuncte.id_utilizator == plata.id_utilizator,
                 TranzactiiPuncte.tip_referinta == 'plata',
                 TranzactiiPuncte.id_referinta == plata.id,
                 TranzactiiPuncte.valoare > 0,
             ).first()
-            if not tranzactie_initiala:
+            if not tranzactie_initiala and plata.scop_plata == 'achizitie_puncte':
                 raise AdminOperationError("Plata nu are o achiziție de puncte asociată; rambursarea nu poate fi calculată sigur.")
-            utilizator = self.db.query(Utilizatori).filter(Utilizatori.id == plata.id_utilizator).with_for_update().first()
-            if not utilizator or (utilizator.puncte or 0) < tranzactie_initiala.valoare:
-                raise AdminOperationError("Utilizatorul nu mai are suficiente puncte pentru această rambursare simulată.")
-            tranzactie_puncte = TranzactiiPuncte(
-                valoare=-tranzactie_initiala.valoare,
-                tip_tranzactie='retragere',
-                motiv=f'Rambursare simulată plată #{plata.id}',
-                id_utilizator=plata.id_utilizator,
-                tip_referinta='rambursare_plata',
-                id_referinta=plata.id,
-            )
+            if tranzactie_initiala:
+                utilizator = self.db.query(Utilizatori).filter(Utilizatori.id == plata.id_utilizator).with_for_update().first()
+                if not utilizator or (utilizator.puncte or 0) < tranzactie_initiala.valoare:
+                    raise AdminOperationError("Utilizatorul nu mai are suficiente puncte pentru această rambursare simulată.")
+                tranzactie_puncte = TranzactiiPuncte(
+                    valoare=-tranzactie_initiala.valoare,
+                    tip_tranzactie='retragere',
+                    motiv=f'Rambursare simulată plată #{plata.id}',
+                    id_utilizator=plata.id_utilizator,
+                    tip_referinta='rambursare_plata',
+                    id_referinta=plata.id,
+                )
 
         plata.stare = 'rambursat'
         plata.id_admin_rambursare = admin.id
@@ -459,6 +468,10 @@ class PlatiAccessor:
         if abonament:
             abonament.stare = 'anulat'
             abonament.data_sfarsit = datetime.datetime.now(datetime.UTC)
+            cont = utilizator or self.db.query(Utilizatori).filter(Utilizatori.id == plata.id_utilizator).with_for_update().first()
+            if cont and cont.id_nivel_curent == abonament.id_nivel:
+                cont.id_nivel_curent = None
+                cont.expira_pro_la = None
         for venit in self.db.query(VenituriAutori).filter(
             VenituriAutori.id_plata_sursa == plata.id,
             VenituriAutori.este_anulat.is_(False),

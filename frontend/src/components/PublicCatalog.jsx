@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import ChapterContent from '../ChapterContent'
+import ChapterContent from '../reader/ChapterContent'
+import EpubReader from '../reader/EpubReader'
+import ChapterComments from '../reader/ChapterComments'
 import { messageFrom, requestJson } from '../api'
+import ErrorNotice from '../ErrorNotice'
 
 export default function PublicCatalog({ language, t }) {
   const [carti, setCarti] = useState([])
@@ -10,12 +13,38 @@ export default function PublicCatalog({ language, t }) {
   const [eroare, setEroare] = useState('')
   const [cautare, setCautare] = useState('')
   const [categorieActiva, setCategorieActiva] = useState('__all__')
+  const [libraryMessage, setLibraryMessage] = useState('')
 
   useEffect(() => {
     requestJson('/carti')
       .then(setCarti)
       .catch((error) => setEroare(messageFrom(error)))
       .finally(() => setIncarca(false))
+  }, [])
+
+  useEffect(() => {
+    const bookId = new URLSearchParams(window.location.search).get('book')
+    if (bookId && /^[1-9]\d*$/.test(bookId)) {
+      requestJson(`/carti/${bookId}`).then(setCarteSelectata).catch((error) => setEroare(messageFrom(error)))
+    }
+  }, [])
+
+  useEffect(() => {
+    const showCatalog = () => { setCarteSelectata(null); setCapitolCitit(null); setEroare('') }
+    const showSearch = () => { showCatalog(); window.setTimeout(() => document.getElementById('catalog-search')?.focus(), 0) }
+    window.addEventListener('creatorhub:catalog', showCatalog)
+    window.addEventListener('creatorhub:search', showSearch)
+    return () => { window.removeEventListener('creatorhub:catalog', showCatalog); window.removeEventListener('creatorhub:search', showSearch) }
+  }, [])
+
+  useEffect(() => {
+    const openBook = (event) => {
+      setEroare(''); setCapitolCitit(null); setLibraryMessage('')
+      requestJson(`/carti/${event.detail}`).then((book) => { setCarteSelectata(book); window.scrollTo({ top: 0, behavior: 'smooth' }) })
+        .catch((error) => setEroare(messageFrom(error)))
+    }
+    window.addEventListener('creatorhub:openbook', openBook)
+    return () => window.removeEventListener('creatorhub:openbook', openBook)
   }, [])
 
   const categorii = useMemo(() => ['__all__', ...new Set(carti.flatMap((carte) => carte.categorii))], [carti])
@@ -28,12 +57,25 @@ export default function PublicCatalog({ language, t }) {
   async function deschideCarte(carteId) {
     setEroare('')
     setCapitolCitit(null)
+    setLibraryMessage('')
     try {
       setCarteSelectata(await requestJson(`/carti/${carteId}`))
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (error) {
       setEroare(messageFrom(error))
     }
+  }
+
+  async function adaugaBiblioteca() {
+    setEroare(''); setLibraryMessage('')
+    try {
+      const response = await fetch(`/api/cont/biblioteca/${carteSelectata.id}`, {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}',
+      })
+      const data = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : t('libraryError'))
+      setLibraryMessage('libraryAdded')
+    } catch (error) { setEroare(messageFrom(error)) }
   }
 
   async function citesteCapitol(capitolId) {
@@ -46,6 +88,35 @@ export default function PublicCatalog({ language, t }) {
     }
   }
 
+  async function deblocheazaCapitol(capitol) {
+    if (!window.confirm(`${t('unlockConfirm')} ${capitol.cost_puncte} ${t('points')}?`)) return
+    setEroare('')
+    try {
+      const response = await fetch(`/api/v1/capitole/${capitol.id}/deblocare`, {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cost_puncte: capitol.cost_puncte }),
+      })
+      const data = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : t('unlockError'))
+      window.dispatchEvent(new CustomEvent('creatorhub:points', { detail: data.puncte }))
+      await citesteCapitol(capitol.id)
+    } catch (error) { setEroare(messageFrom(error)) }
+  }
+
+  async function ramburseazaCapitol(capitol) {
+    if (!window.confirm(t('refundConfirm'))) return
+    setEroare('')
+    try {
+      const response = await fetch(`/api/v1/capitole/${capitol.id}/rambursare`, {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}',
+      })
+      const data = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : t('refundError'))
+      window.dispatchEvent(new CustomEvent('creatorhub:points', { detail: data.puncte }))
+      setLibraryMessage('refundDone')
+    } catch (error) { setEroare(messageFrom(error)) }
+  }
+
   if (capitolCitit) {
     return (
       <main className="reader-shell">
@@ -54,6 +125,10 @@ export default function PublicCatalog({ language, t }) {
           <p className="eyebrow">{t('chapter')} {capitolCitit.numar_capitol}</p>
           <h1>{capitolCitit.titlu}</h1>
           <ChapterContent content={capitolCitit.continut} format={capitolCitit.format_continut} images={capitolCitit.imagini || []} />
+          {capitolCitit.are_ebook && <p><a href={`/api/ebookuri/capitol/${capitolCitit.id}?vizualizare=true`} target="_blank" rel="noopener noreferrer">{t('viewPdf')}</a> · <a href={`/api/ebookuri/capitol/${capitolCitit.id}`}>{t('downloadPdf')}</a></p>}
+          {capitolCitit.are_video && <video controls preload="metadata" style={{ maxWidth: '100%' }} src={`/api/video/capitol/${capitolCitit.id}`} />}
+          {capitolCitit.are_epub && <><p><a href={`/api/epub/capitol/${capitolCitit.id}`}>{t('downloadEpub')}</a></p><EpubReader chapterId={capitolCitit.id} t={t} /></>}
+          <ChapterComments chapterId={capitolCitit.id} t={t} />
         </article>
       </main>
     )
@@ -63,7 +138,8 @@ export default function PublicCatalog({ language, t }) {
     return (
       <main className="detail-shell">
         <button className="back-link" onClick={() => setCarteSelectata(null)}>← {t('backCatalog')}</button>
-        {eroare && <div className="notice error" role="alert">{eroare}</div>}
+        <ErrorNotice message={eroare} className="notice error" />
+        {libraryMessage && <p role="status">{t(libraryMessage)}</p>}
         <section className="book-detail">
           <div className="book-cover large-cover" aria-hidden="true">
             {carteSelectata.url_imagine_coperta ? <img src={carteSelectata.url_imagine_coperta} alt="" /> : 'CH'}
@@ -72,6 +148,7 @@ export default function PublicCatalog({ language, t }) {
             <p className="eyebrow">{carteSelectata.autor || t('author')}</p>
             <h1>{carteSelectata.titlu}</h1>
             <p className="description">{carteSelectata.descriere || t('pending')}</p>
+            <button type="button" onClick={adaugaBiblioteca}>{t('libraryAdd')}</button>
             {carteSelectata.categorii.length > 0 && <div className="tags">{carteSelectata.categorii.map((categorie) => <span key={categorie}>{categorie}</span>)}</div>}
           </div>
         </section>
@@ -81,7 +158,7 @@ export default function PublicCatalog({ language, t }) {
             <ol>{carteSelectata.capitole.map((capitol) => (
               <li key={capitol.id}>
                 <div><strong>{capitol.numar_capitol}. {capitol.titlu}</strong><small>{capitol.este_gratuit ? t('guest') : `${capitol.cost_puncte} ${t('points')}`}</small></div>
-                {capitol.este_gratuit ? <button className="primary-button" onClick={() => citesteCapitol(capitol.id)}>{t('read')}</button> : <span className="locked">{t('locked')}</span>}
+                <div><button className="primary-button" onClick={() => citesteCapitol(capitol.id)}>{t('read')}</button>{!capitol.este_gratuit && <><button type="button" onClick={() => deblocheazaCapitol(capitol)}>{t('unlock')}</button><button type="button" onClick={() => ramburseazaCapitol(capitol)}>{t('refund')}</button></>}</div>
               </li>
             ))}</ol>
           )}
@@ -93,17 +170,20 @@ export default function PublicCatalog({ language, t }) {
   return (
     <main>
       <header className="hero-section">
-        <nav><a className="brand" href="/">Creator Hub</a><a className="nav-link" href="#catalog">{t('browse')}</a></nav>
-        <div className="hero-copy">
-          <p className="eyebrow">{t('platform')}</p>
-          <h1>{t('title')}</h1>
-          <p>{t('intro')}</p>
+        <div className="hero-copy"><p className="eyebrow"><span>✳</span> {t('featured')}</p>
+          <h1>{t('featuredIntro')}</h1><p>{t('featuredDesc')}</p>
+          <a className="hero-action" href="#catalog">{t('exploreCatalog')} <span aria-hidden="true">↗</span></a>
         </div>
+        {carti[0] && <button className="featured-book" type="button" onClick={() => deschideCarte(carti[0].id)} aria-label={`${t('view')}: ${carti[0].titlu}`}>
+          <span className="featured-orbit orbit-one" aria-hidden="true"></span><span className="featured-orbit orbit-two" aria-hidden="true"></span>
+          <span className="featured-cover">{carti[0].url_imagine_coperta ? <img src={carti[0].url_imagine_coperta} alt="" /> : <span>{carti[0].titlu.slice(0, 2).toUpperCase()}</span>}</span>
+          <span className="featured-caption"><strong>{carti[0].titlu}</strong><small>{carti[0].autor || t('author')}</small></span>
+        </button>}
       </header>
       <section className="catalog" id="catalog" aria-labelledby="catalog-title">
-        <div className="section-heading"><div><p className="eyebrow">{t('catalog')}</p><h2 id="catalog-title">{t('browse')}</h2></div><span>{cartiFiltrate.length} {t('available')}</span></div>
-        {eroare && <div className="notice error" role="alert">{eroare}</div>}
-        <div className="catalog-tools"><label className="search-field">{t('search')}<input type="search" value={cautare} onChange={(event) => setCautare(event.target.value)} placeholder={t('placeholder')} /></label><div className="category-filters" aria-label={t('categories')}>{categorii.map((categorie) => <button key={categorie} type="button" className={categorieActiva === categorie ? 'filter-button active' : 'filter-button'} onClick={() => setCategorieActiva(categorie)}>{categorie === '__all__' ? t('all') : categorie}</button>)}</div></div>
+        <div className="section-heading"><div><p className="eyebrow">{t('catalog')}</p><h2 id="catalog-title">{t('browse')}</h2><p className="section-subtitle">{t('sectionSubtitle')}</p></div><span>{cartiFiltrate.length} {t('available')}</span></div>
+        <ErrorNotice message={eroare} className="notice error" />
+        <div className="catalog-tools"><label className="search-field">{t('search')}<input id="catalog-search" type="search" value={cautare} onChange={(event) => setCautare(event.target.value)} placeholder={t('placeholder')} /></label><div className="category-filters" aria-label={t('categories')}>{categorii.map((categorie) => <button key={categorie} type="button" className={categorieActiva === categorie ? 'filter-button active' : 'filter-button'} onClick={() => setCategorieActiva(categorie)}>{categorie === '__all__' ? t('all') : categorie}</button>)}</div></div>
         {incarca ? <p className="loading">{t('loading')}</p> : (
           <div className="book-grid">{cartiFiltrate.map((carte) => (
             <article className="book-card" key={carte.id}>

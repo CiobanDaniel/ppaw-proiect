@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from backend.crud import AdminOperationError
 from backend.services.studio_chapters import StudioChapters
-from backend.studio_chapters_router import ChapterData
+from backend.studio.chapters import ChapterData
 
 
 class StudioChapterTests(unittest.TestCase):

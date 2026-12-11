@@ -1,0 +1,1 @@
+"""Endpointuri pentru economia demonstrativă."""

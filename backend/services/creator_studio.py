@@ -1,16 +1,20 @@
 """Schițele creatorilor, legate exclusiv de contul autentificat."""
 
 from datetime import UTC, datetime
+import logging
 
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 try:
     from ..crud import AdminOperationError
-    from ..models import Capitole, Carti, ImaginiCapitol, ProfilAutor, Utilizatori
+    from ..models import Capitole, Carti, EbookCapitol, EpubCapitol, ImaginiCapitol, ProfilAutor, Utilizatori, VideoCapitol
 except ImportError:
     from crud import AdminOperationError
-    from models import Capitole, Carti, ImaginiCapitol, ProfilAutor, Utilizatori
+    from models import Capitole, Carti, EbookCapitol, EpubCapitol, ImaginiCapitol, ProfilAutor, Utilizatori, VideoCapitol
+
+
+logger = logging.getLogger('uvicorn.error.ppaw.studio')
 
 
 class CreatorStudio:
@@ -42,11 +46,20 @@ class CreatorStudio:
         image_chapter_ids = {row[0] for row in self.db.query(ImaginiCapitol.id_capitol).filter(
             ImaginiCapitol.id_capitol.in_([chapter.id for chapter in chapters]),
         ).distinct().all()}
+        ebook_chapter_ids = {row[0] for row in self.db.query(EbookCapitol.id_capitol).filter(
+            EbookCapitol.id_capitol.in_([chapter.id for chapter in chapters]),
+        ).all()}
+        video_chapter_ids = {row[0] for row in self.db.query(VideoCapitol.id_capitol).filter(
+            VideoCapitol.id_capitol.in_([chapter.id for chapter in chapters]),
+        ).all()}
+        epub_chapter_ids = {row[0] for row in self.db.query(EpubCapitol.id_capitol).filter(
+            EpubCapitol.id_capitol.in_([chapter.id for chapter in chapters]),
+        ).all()}
         if not book.titlu.strip() or any(
-            not chapter.titlu.strip() or (not chapter.continut.strip() and chapter.id not in image_chapter_ids)
+            not chapter.titlu.strip() or (not chapter.continut.strip() and chapter.id not in image_chapter_ids and chapter.id not in ebook_chapter_ids and chapter.id not in video_chapter_ids and chapter.id not in epub_chapter_ids)
             for chapter in chapters
         ):
-            raise AdminOperationError('Cartea și capitolele trebuie să aibă titlu, iar fiecare capitol trebuie să conțină text sau imagini.')
+            raise AdminOperationError('Cartea și capitolele trebuie să aibă titlu, iar fiecare capitol trebuie să conțină text, imagini, PDF, EPUB sau video.')
         now = datetime.now(UTC)
         book.stare = 'publicat'
         for chapter in chapters:
@@ -61,6 +74,7 @@ class CreatorStudio:
             self.db.rollback()
             raise AdminOperationError('Cartea nu a putut fi publicată.') from exc
         self.db.refresh(book)
+        logger.info('Carte publicată id=%s autor_id=%s', book_id, user_id)
         return book
 
     def update_draft(self, user_id, book_id, title, description):

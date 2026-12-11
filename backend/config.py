@@ -11,5 +11,5 @@ ADMIN_LEGACY_PREFIXES = (
     '/utilizatori', '/carti', '/categorii', '/setari', '/alerte', '/capitole',
     '/recenzii', '/comentarii', '/abonamente', '/evenimente', '/plati',
     '/cereri-retragere', '/rapoarte', '/notificari', '/analitice',
-    '/autori',
+    '/autori', '/loguri',
 )

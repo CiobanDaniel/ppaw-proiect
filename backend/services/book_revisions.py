@@ -1,17 +1,24 @@
 """Revizii private și publicare atomică pentru cărți publicate."""
 
 from datetime import UTC, datetime
+import hashlib
+import logging
 
 from sqlalchemy.exc import IntegrityError
 
 try:
     from ..crud import AdminOperationError
-    from ..models import Capitole, Carti, ImaginiCapitol, ImagineRevizie, ProfilAutor, RevizieCarte
+    from ..models import Capitole, Carti, EbookCapitol, EbookRevizie, EpubCapitol, ImaginiCapitol, ImagineRevizie, MediaRevizie, ProfilAutor, RevizieCarte, VideoCapitol
     from .image_references import REVISION_IMAGE_REFERENCE, referenced_image_ids, revision_image_ids
+    from .revision_media import publish_media
 except ImportError:
     from crud import AdminOperationError
-    from models import Capitole, Carti, ImaginiCapitol, ImagineRevizie, ProfilAutor, RevizieCarte
+    from models import Capitole, Carti, EbookCapitol, EbookRevizie, EpubCapitol, ImaginiCapitol, ImagineRevizie, MediaRevizie, ProfilAutor, RevizieCarte, VideoCapitol
     from services.image_references import REVISION_IMAGE_REFERENCE, referenced_image_ids, revision_image_ids
+    from services.revision_media import publish_media
+
+
+logger = logging.getLogger('uvicorn.error.ppaw.revisions')
 
 
 class BookRevisions:
@@ -38,12 +45,24 @@ class BookRevisions:
         images = self.db.query(ImaginiCapitol).filter(
             ImaginiCapitol.id_capitol.in_(ids),
         ).order_by(ImaginiCapitol.id).all() if ids else []
+        ebooks = self.db.query(EbookCapitol).filter(EbookCapitol.id_capitol.in_(ids)).all() if ids else []
+        ebooks_by_chapter = {ebook.id_capitol: {'dimensiune': ebook.dimensiune,
+                            'sha256': hashlib.sha256(ebook.date).hexdigest()} for ebook in ebooks}
+        videos = self.db.query(VideoCapitol).filter(VideoCapitol.id_capitol.in_(ids)).all() if ids else []
+        videos_by_chapter = {video.id_capitol: {'dimensiune': video.dimensiune,
+                            'sha256': hashlib.sha256(video.date).hexdigest()} for video in videos}
+        epubs = self.db.query(EpubCapitol).filter(EpubCapitol.id_capitol.in_(ids)).all() if ids else []
+        epubs_by_chapter = {epub.id_capitol: {'dimensiune': epub.dimensiune,
+                            'sha256': hashlib.sha256(epub.date).hexdigest()} for epub in epubs}
         return {
             'titlu': book.titlu, 'descriere': book.descriere or '',
             'capitole': [{
                 'id': chapter.id, 'numar': chapter.numar_capitol, 'titlu': chapter.titlu,
                 'continut': chapter.continut, 'format_continut': chapter.format_continut,
                 'stare': chapter.stare, 'este_gratuit': chapter.este_gratuit, 'cost_puncte': chapter.cost_puncte,
+                'ebook': ebooks_by_chapter.get(chapter.id),
+                'video': videos_by_chapter.get(chapter.id),
+                'epub': epubs_by_chapter.get(chapter.id),
                 'imagini': [{'id': image.id, 'pozitie': image.pozitie, 'text_alternativ': image.text_alternativ}
                             for image in images if image.id_capitol == chapter.id],
             } for chapter in chapters],
@@ -91,6 +110,8 @@ class BookRevisions:
         staged = self.db.query(ImagineRevizie).filter(ImagineRevizie.id_carte == book.id).all()
         staged_by_id = {image.id: image for image in staged}
         used_staged_ids = set()
+        used_ebook_keys = set()
+        used_media_keys = set()
         for item in incoming:
             original = existing[item['id']] if item.get('id') is not None else {
                 'id': None, 'cheie_noua': item['cheie_noua'], 'numar': item['numar'],
@@ -98,6 +119,17 @@ class BookRevisions:
             }
             chapter_title = item['titlu'].strip()
             target_key = f"p:{item['id']}" if item.get('id') is not None else f"n:{item['cheie_noua']}"
+            current_chapter = next((chapter for chapter in revision.continut_schita['capitole']
+                                    if (chapter.get('id') == item.get('id') and item.get('id') is not None)
+                                    or (item.get('id') is None and chapter.get('cheie_noua') == item.get('cheie_noua'))), original)
+            ebook = current_chapter.get('ebook')
+            video = current_chapter.get('video')
+            epub = current_chapter.get('epub')
+            for kind, media in (('video', video), ('epub', epub)):
+                if media and media.get('sursa') == 'revizie':
+                    used_media_keys.add((target_key, kind))
+            if ebook and ebook.get('sursa') == 'revizie':
+                used_ebook_keys.add(target_key)
             available_images = {f"p:{image['id']}": image for image in original['imagini']}
             available_images.update({f'r:{image.id}': {'id': image.id, 'sursa': 'revizie', 'text_alternativ': image.text_alternativ}
                                      for image in staged if image.capitol_cheie == target_key})
@@ -118,11 +150,11 @@ class BookRevisions:
             valid_images = {image['id'] for image in ordered_images if image.get('sursa') != 'revizie'}
             staged_ids = {image['id'] for image in ordered_images if image.get('sursa') == 'revizie'}
             used_staged_ids.update(staged_ids)
-            if not chapter_title or (item.get('id') is not None and not item['continut'].strip() and not ordered_images):
-                raise AdminOperationError('Capitolul are nevoie de titlu și, dacă este publicat, de text sau imagini.')
+            if not chapter_title or (item.get('id') is not None and not item['continut'].strip() and not ordered_images and not ebook and not video and not epub):
+                raise AdminOperationError('Capitolul are nevoie de titlu și de text, imagini, PDF, EPUB sau video.')
             if not referenced_image_ids(item['continut'], item['format_continut']).issubset(valid_images) or not revision_image_ids(item['continut'], item['format_continut']).issubset(staged_ids):
                 raise AdminOperationError('Textul conține o imagine care nu aparține capitolului.')
-            updated_chapters.append({**original, 'titlu': chapter_title, 'continut': item['continut'],
+            updated_chapters.append({**original, 'ebook': ebook, 'video': video, 'epub': epub, 'titlu': chapter_title, 'continut': item['continut'],
                                      'format_continut': item['format_continut'], 'imagini': ordered_images})
         numbers = [chapter['numar'] for chapter in updated_chapters]
         titles = [chapter['titlu'].lower() for chapter in updated_chapters]
@@ -131,6 +163,12 @@ class BookRevisions:
         for image in staged:
             if image.id not in used_staged_ids:
                 self.db.delete(image)
+        for ebook in self.db.query(EbookRevizie).filter(EbookRevizie.id_carte == book.id).all():
+            if ebook.capitol_cheie not in used_ebook_keys:
+                self.db.delete(ebook)
+        for media in self.db.query(MediaRevizie).filter(MediaRevizie.id_carte == book.id).all():
+            if (media.capitol_cheie, media.tip) not in used_media_keys:
+                self.db.delete(media)
         revision.continut_schita = {'titlu': title, 'descriere': payload['descriere'].strip(),
                                     'capitole': updated_chapters, 'versiune': payload['versiune'] + 1}
         revision.data_actualizarii = datetime.now(UTC)
@@ -146,6 +184,8 @@ class BookRevisions:
             raise AdminOperationError('Revizia s-a schimbat. Redeschide-o înainte de resetare.')
         snapshot, _ = self._snapshot(book)
         self.db.query(ImagineRevizie).filter(ImagineRevizie.id_carte == book.id).delete(synchronize_session=False)
+        self.db.query(EbookRevizie).filter(EbookRevizie.id_carte == book.id).delete(synchronize_session=False)
+        self.db.query(MediaRevizie).filter(MediaRevizie.id_carte == book.id).delete(synchronize_session=False)
         revision.versiune_baza = snapshot
         revision.continut_schita = {**snapshot, 'versiune': expected_version + 1}
         revision.data_actualizarii = datetime.now(UTC)
@@ -162,10 +202,15 @@ class BookRevisions:
         draft = revision.continut_schita
         if draft['versiune'] != expected_version:
             raise AdminOperationError('Revizia a fost modificată în altă sesiune. Redeschide-o înainte de publicare.')
-        if any(not item['continut'].strip() and not item['imagini'] for item in draft['capitole']):
-            raise AdminOperationError('Adaugă text sau imagini în fiecare capitol înainte de publicare.')
+        if any(not item['continut'].strip() and not item['imagini'] and not item.get('ebook') and not item.get('video') and not item.get('epub') for item in draft['capitole']):
+            raise AdminOperationError('Adaugă text, imagini, PDF, EPUB sau video în fiecare capitol înainte de publicare.')
         current, chapters = self._snapshot(book)
-        if current != revision.versiune_baza:
+        base = revision.versiune_baza
+        # Reviziile existente dinaintea funcției PDF nu aveau acest câmp.
+        comparable_base = {**base, 'capitole': [
+            {'ebook': None, 'video': None, 'epub': None, **chapter} for chapter in base['capitole']
+        ]}
+        if current != comparable_base:
             raise AdminOperationError('Versiunea publicată s-a schimbat între timp. Revizia nu poate fi publicată automat.')
         book.titlu = draft['titlu']
         book.descriere = draft['descriere']
@@ -178,6 +223,8 @@ class BookRevisions:
             chapter.titlu = item['titlu']
             chapter.format_continut = item['format_continut']
             chapter.continut = self._publish_images(chapter, item, staged)
+            self._publish_ebook(book.id, chapter, item)
+            publish_media(self.db, book.id, chapter, item)
         for item in draft['capitole']:
             if item['id'] is None:
                 chapter = Capitole(id_carte=book.id, numar_capitol=item['numar'], titlu=item['titlu'],
@@ -186,6 +233,8 @@ class BookRevisions:
                 self.db.add(chapter)
                 self.db.flush()
                 chapter.continut = self._publish_images(chapter, item, staged)
+                self._publish_ebook(book.id, chapter, item)
+                publish_media(self.db, book.id, chapter, item)
         profile = self.db.get(ProfilAutor, user_id)
         profile.ultima_publicare_la = datetime.now(UTC)
         self.db.delete(revision)
@@ -194,7 +243,23 @@ class BookRevisions:
         except IntegrityError as exc:
             self.db.rollback()
             raise AdminOperationError('Revizia nu a putut fi publicată; verifică unicitatea titlurilor.') from exc
+        logger.info('Revizie publicată carte_id=%s autor_id=%s', book_id, user_id)
         return book
+
+    def _publish_ebook(self, book_id, chapter, item):
+        metadata = item.get('ebook')
+        existing = self.db.get(EbookCapitol, chapter.id)
+        if metadata and metadata.get('sursa') == 'revizie':
+            key = f"p:{item['id']}" if item['id'] is not None else f"n:{item['cheie_noua']}"
+            staged = self.db.get(EbookRevizie, (book_id, key))
+            if not staged:
+                raise AdminOperationError('PDF-ul din revizie nu mai este disponibil.')
+            if existing:
+                existing.date, existing.dimensiune = staged.date, staged.dimensiune
+            else:
+                self.db.add(EbookCapitol(id_capitol=chapter.id, date=staged.date, dimensiune=staged.dimensiune))
+        elif not metadata and existing:
+            self.db.delete(existing)
 
     def _publish_images(self, chapter, item, staged):
         images = self.db.query(ImaginiCapitol).filter(
