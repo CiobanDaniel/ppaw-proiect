@@ -2,17 +2,17 @@
 {% block title %}Alerte Sistem{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="m-0 text-danger">Alerte și Notificări Globale</h2>
-    <a href="/alerte/creare" class="btn btn-danger">Adaugă Alertă</a>
+    <h2 class="m-0 text-danger">{{ tr("Alerte și Notificări Globale", "Global alerts and notifications") }}</h2>
+    <a href="/alerte/creare" class="btn btn-danger">{{ tr("Adaugă Alertă", "Add alert") }}</a>
 </div>
 <table class="table table-hover table-bordered align-middle shadow-sm">
     <thead class="table-dark">
         <tr>
             <th>ID</th>
-            <th>Mesaj</th>
-            <th>Tip Alertă</th>
-            <th>Data Creării</th>
-            <th class="text-center">Acțiuni</th>
+            <th>{{ tr("Mesaj", "Message") }}</th>
+            <th>{{ tr("Tip Alertă", "Alert type") }}</th>
+            <th>{{ tr("Data Creării", "Created") }}</th>
+            <th class="text-center">{{ tr("Acțiuni", "Actions") }}</th>
         </tr>
     </thead>
     <tbody>
@@ -30,9 +30,9 @@
             </td>
             <td>{{ a.data_crearii.strftime('%d-%m-%Y %H:%M') if a.data_crearii else '-' }}</td>
             <td class="text-center">
-                <a href="/alerte/editare/{{ a.id }}" class="btn btn-sm btn-outline-primary">Modifică</a>
+                <a href="/alerte/editare/{{ a.id }}" class="btn btn-sm btn-outline-primary">{{ tr("Modifică", "Edit") }}</a>
                 <form action="/alerte/stergere/{{ a.id }}" method="post" class="d-inline" onsubmit="return confirm('Ștergi definitiv alerta?');">
-                    <button class="btn btn-sm btn-outline-danger">Ștergere</button>
+                    <button class="btn btn-sm btn-outline-danger">{{ tr("Ștergere", "Delete") }}</button>
                 </form>
             </td>
         </tr>

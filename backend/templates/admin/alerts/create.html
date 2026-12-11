@@ -1,24 +1,24 @@
 {% extends "base.html" %}
 {% block title %}Creare Alertă{% endblock %}
 {% block content %}
-<h2 class="text-danger mb-4">Transmitere Alertă Nouă</h2>
+<h2 class="text-danger mb-4">{{ tr("Transmitere Alertă Nouă", "New alert") }}</h2>
 <form action="/alerte/creare" method="POST" class="card shadow-sm p-4" style="max-width: 500px;">
     <div class="mb-3">
-        <label class="form-label fw-bold">Mesajul Alertei *</label>
+        <label class="form-label fw-bold">{{ tr("Mesajul Alertei *", "Alert message *") }}</label>
         <textarea name="mesaj" class="form-control" rows="3" required></textarea>
     </div>
     <div class="mb-3">
-        <label class="form-label fw-bold">Tip Alertă (Nivel importanță)</label>
+        <label class="form-label fw-bold">{{ tr("Tip Alertă (Nivel importanță)", "Alert type (severity)") }}</label>
         <select name="tip_alerta" class="form-select">
-            <option value="info">Info (Informativ)</option>
-            <option value="success">Success (Pozitiv/Reușită)</option>
-            <option value="warning">Warning (Avertisment)</option>
-            <option value="danger">Danger (Critic/Eroare)</option>
+            <option value="info">{{ tr("Info (Informativ)", "Info (informational)") }}</option>
+            <option value="success">{{ tr("Success (Pozitiv/Reușită)", "Success") }}</option>
+            <option value="warning">{{ tr("Warning (Avertisment)", "Warning") }}</option>
+            <option value="danger">{{ tr("Danger (Critic/Eroare)", "Danger (critical/error)") }}</option>
         </select>
     </div>
     <div class="mt-4">
-        <button type="submit" class="btn btn-danger">Publică Alerta</button>
-        <a href="/alerte" class="btn btn-outline-secondary ms-2">Anulează</a>
+        <button type="submit" class="btn btn-danger">{{ tr("Publică Alerta", "Publish alert") }}</button>
+        <a href="/alerte" class="btn btn-outline-secondary ms-2">{{ tr("Anulează", "Cancel") }}</a>
     </div>
 </form>
 {% endblock %}
