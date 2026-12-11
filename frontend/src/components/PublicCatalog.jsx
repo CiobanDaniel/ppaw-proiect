@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import ChapterContent from '../reader/ChapterContent'
 import EpubReader from '../reader/EpubReader'
 import ChapterComments from '../reader/ChapterComments'
@@ -16,6 +16,7 @@ export default function PublicCatalog({ language, t }) {
   const [libraryMessage, setLibraryMessage] = useState('')
   const [reloadCatalog, setReloadCatalog] = useState(0)
   const [openingBook, setOpeningBook] = useState(null)
+  const bookRequest = useRef(0)
 
   useEffect(() => {
     let active = true
@@ -38,9 +39,10 @@ export default function PublicCatalog({ language, t }) {
   }
 
   useEffect(() => {
-    let requestVersion = 0
+    const requestRef = bookRequest
     const syncBookWithUrl = () => {
-      const version = ++requestVersion
+      const version = ++requestRef.current
+      setOpeningBook(null)
       if (window.location.pathname !== '/') return
       const bookId = new URLSearchParams(window.location.search).get('book')
       setCapitolCitit(null)
@@ -50,16 +52,16 @@ export default function PublicCatalog({ language, t }) {
         return
       }
       requestJson(`/carti/${bookId}`)
-        .then((book) => { if (version === requestVersion) setCarteSelectata(book) })
-        .catch((error) => { if (version === requestVersion) { setCarteSelectata(null); setEroare(messageFrom(error)) } })
+        .then((book) => { if (version === requestRef.current) setCarteSelectata(book) })
+        .catch((error) => { if (version === requestRef.current) { setCarteSelectata(null); setEroare(messageFrom(error)) } })
     }
     syncBookWithUrl()
     window.addEventListener('popstate', syncBookWithUrl)
-    return () => { requestVersion++; window.removeEventListener('popstate', syncBookWithUrl) }
+    return () => { requestRef.current++; window.removeEventListener('popstate', syncBookWithUrl) }
   }, [])
 
   useEffect(() => {
-    const showCatalog = () => { setCarteSelectata(null); setCapitolCitit(null); setEroare('') }
+    const showCatalog = () => { bookRequest.current++; setOpeningBook(null); setCarteSelectata(null); setCapitolCitit(null); setEroare('') }
     const showSearch = () => { showCatalog(); window.setTimeout(() => document.getElementById('catalog-search')?.focus(), 0) }
     window.addEventListener('creatorhub:catalog', showCatalog)
     window.addEventListener('creatorhub:search', showSearch)
@@ -68,9 +70,10 @@ export default function PublicCatalog({ language, t }) {
 
   useEffect(() => {
     const openBook = (event) => {
+      const version = ++bookRequest.current
       setEroare(''); setCapitolCitit(null); setLibraryMessage('')
-      requestJson(`/carti/${event.detail}`).then((book) => { setCarteSelectata(book); window.scrollTo({ top: 0, behavior: 'smooth' }) })
-        .catch((error) => setEroare(messageFrom(error)))
+      requestJson(`/carti/${event.detail}`).then((book) => { if (version === bookRequest.current) { window.history.pushState({}, '', `/?book=${book.id}`); setCarteSelectata(book); window.scrollTo({ top: 0, behavior: 'smooth' }) } })
+        .catch((error) => { if (version === bookRequest.current) setEroare(messageFrom(error)) })
     }
     window.addEventListener('creatorhub:openbook', openBook)
     return () => window.removeEventListener('creatorhub:openbook', openBook)
@@ -87,16 +90,18 @@ export default function PublicCatalog({ language, t }) {
     setEroare('')
     setCapitolCitit(null)
     setLibraryMessage('')
+    const version = ++bookRequest.current
     setOpeningBook(carteId)
     try {
       const book = await requestJson(`/carti/${carteId}`)
+      if (version !== bookRequest.current) return
       window.history.pushState({}, '', `/?book=${book.id}`)
       setCarteSelectata(book)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (error) {
-      setEroare(messageFrom(error))
+      if (version === bookRequest.current) setEroare(messageFrom(error))
     } finally {
-      setOpeningBook(null)
+      if (version === bookRequest.current) setOpeningBook(null)
     }
   }
 
