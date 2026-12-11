@@ -51,5 +51,3 @@ class ImagineRevizie(Base):
     tip_mime: Mapped[str] = mapped_column(String(20), nullable=False)
     date: Mapped[bytes] = mapped_column(LargeBinary, nullable=False, deferred=True)
     text_alternativ: Mapped[str] = mapped_column(String(250), nullable=False, server_default=text("''"))
-
-
