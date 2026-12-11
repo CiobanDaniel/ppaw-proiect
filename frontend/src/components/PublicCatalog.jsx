@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import ChapterContent from '../reader/ChapterContent'
-import EpubReader from '../reader/EpubReader'
-import ChapterComments from '../reader/ChapterComments'
+import ReaderPage from '../reader/ReaderPage'
 import { messageFrom, requestJson } from '../api'
 import ErrorNotice from '../ErrorNotice'
 
@@ -9,6 +7,7 @@ export default function PublicCatalog({ language, t }) {
   const [carti, setCarti] = useState([])
   const [carteSelectata, setCarteSelectata] = useState(null)
   const [capitolCitit, setCapitolCitit] = useState(null)
+  const [readingChapter, setReadingChapter] = useState(false)
   const [incarca, setIncarca] = useState(true)
   const [eroare, setEroare] = useState('')
   const [cautare, setCautare] = useState('')
@@ -119,11 +118,14 @@ export default function PublicCatalog({ language, t }) {
 
   async function citesteCapitol(capitolId) {
     setEroare('')
+    setReadingChapter(true)
     try {
       setCapitolCitit(await requestJson(`/capitole/${capitolId}/citire`))
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (error) {
       setEroare(messageFrom(error))
+    } finally {
+      setReadingChapter(false)
     }
   }
 
@@ -157,20 +159,11 @@ export default function PublicCatalog({ language, t }) {
   }
 
   if (capitolCitit) {
-    return (
-      <main className="reader-shell">
-        <button className="back-link" onClick={() => setCapitolCitit(null)}>← {t('backBook')}</button>
-        <article className="reader">
-          <p className="eyebrow">{t('chapter')} {capitolCitit.numar_capitol}</p>
-          <h1>{capitolCitit.titlu}</h1>
-          <ChapterContent content={capitolCitit.continut} format={capitolCitit.format_continut} images={capitolCitit.imagini || []} />
-          {capitolCitit.are_ebook && <p><a href={`/api/ebookuri/capitol/${capitolCitit.id}?vizualizare=true`} target="_blank" rel="noopener noreferrer">{t('viewPdf')}</a> · <a href={`/api/ebookuri/capitol/${capitolCitit.id}`}>{t('downloadPdf')}</a></p>}
-          {capitolCitit.are_video && <video controls preload="metadata" style={{ maxWidth: '100%' }} src={`/api/video/capitol/${capitolCitit.id}`} />}
-          {capitolCitit.are_epub && <><p><a href={`/api/epub/capitol/${capitolCitit.id}`}>{t('downloadEpub')}</a></p><EpubReader chapterId={capitolCitit.id} t={t} /></>}
-          <ChapterComments chapterId={capitolCitit.id} t={t} />
-        </article>
-      </main>
-    )
+    const chapterIndex = carteSelectata?.capitole.findIndex((chapter) => chapter.id === capitolCitit.id) ?? -1
+    return <ReaderPage chapter={capitolCitit} book={carteSelectata} error={eroare} busy={readingChapter} t={t}
+      previous={chapterIndex > 0 ? carteSelectata.capitole[chapterIndex - 1] : null}
+      next={chapterIndex >= 0 ? carteSelectata.capitole[chapterIndex + 1] : null}
+      onRead={citesteCapitol} onBack={() => { setEroare(''); setCapitolCitit(null) }} />
   }
 
   if (carteSelectata) {
@@ -197,7 +190,7 @@ export default function PublicCatalog({ language, t }) {
             <ol>{carteSelectata.capitole.map((capitol) => (
               <li key={capitol.id}>
                 <div><strong>{capitol.numar_capitol}. {capitol.titlu}</strong><small>{capitol.este_gratuit ? t('guest') : `${capitol.cost_puncte} ${t('points')}`}</small></div>
-                <div><button className="primary-button" onClick={() => citesteCapitol(capitol.id)}>{t('read')}</button>{!capitol.este_gratuit && <><button type="button" onClick={() => deblocheazaCapitol(capitol)}>{t('unlock')}</button><button type="button" onClick={() => ramburseazaCapitol(capitol)}>{t('refund')}</button></>}</div>
+                <div><button className="primary-button" type="button" disabled={readingChapter} onClick={() => citesteCapitol(capitol.id)}>{t('read')}</button>{!capitol.este_gratuit && <><button type="button" onClick={() => deblocheazaCapitol(capitol)}>{t('unlock')}</button><button type="button" onClick={() => ramburseazaCapitol(capitol)}>{t('refund')}</button></>}</div>
               </li>
             ))}</ol>
           )}

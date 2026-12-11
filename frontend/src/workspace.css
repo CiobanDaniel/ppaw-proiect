@@ -101,3 +101,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   .mobile-menu-toggle { display: grid; place-items: center; flex: 0 0 42px; min-height: 42px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 20px; }
   .mobile-navigation:not([hidden]) { display: grid; gap: 2px; padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
 }
+
+.reader-book-title { color: var(--muted); font-size: .9rem; margin: 0 0 .75rem; }
+.reader-chapter-nav { display: flex; justify-content: space-between; gap: .75rem; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1rem; }
