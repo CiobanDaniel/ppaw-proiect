@@ -7,8 +7,8 @@
         <p class="text-muted m-0">Din cartea: <strong>{{ capitol.carti.titlu if capitol.carti else 'Fără carte' }}</strong> | Capitolul {{ capitol.numar_capitol }}</p>
     </div>
     <div>
-        <a href="/capitole/editare/{{ capitol.id }}" class="btn btn-outline-primary">Editează</a>
-        <a href="/capitole" class="btn btn-secondary">Înapoi</a>
+        <a href="/capitole/editare/{{ capitol.id }}" class="btn btn-outline-primary">{{ tr("Editează", "Edit") }}</a>
+        <a href="/capitole" class="btn btn-secondary">{{ tr("Înapoi", "Back") }}</a>
     </div>
 </div>
 <hr>

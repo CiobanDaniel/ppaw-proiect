@@ -1,52 +1,52 @@
 {% extends "base.html" %}
 {% block title %}Creare Capitol{% endblock %}
 {% block content %}
-<h2 class="text-success mb-4">Scrie Capitol Nou</h2>
+<h2 class="text-success mb-4">{{ tr("Scrie Capitol Nou", "Create chapter") }}</h2>
 <form action="/capitole/creare" method="POST" class="card shadow-sm p-4">
     <div class="row">
         <div class="col-md-6 mb-3">
-            <label class="form-label fw-bold">Selectează Cartea *</label>
+            <label class="form-label fw-bold">{{ tr("Selectează Cartea *", "Select book *") }}</label>
             <select name="id_carte" class="form-select" required>
-                <option value="">-- Alege cartea --</option>
+                <option value="">{{ tr("-- Alege cartea --", "-- Choose a book --") }}</option>
                 {% for carte in carti %}
                     <option value="{{ carte.id }}">{{ carte.titlu }}</option>
                 {% endfor %}
             </select>
         </div>
         <div class="col-md-2 mb-3">
-            <label class="form-label fw-bold">Număr *</label>
+            <label class="form-label fw-bold">{{ tr("Număr *", "Number *") }}</label>
             <input type="number" name="numar_capitol" class="form-control" min="1" required>
         </div>
         <div class="col-md-4 mb-3">
-            <label class="form-label fw-bold">Stare</label>
+            <label class="form-label fw-bold">{{ tr("Stare", "Status") }}</label>
             <select name="stare" class="form-select">
-                <option value="ciorna">Ciornă</option>
-                <option value="publicat">Publicat</option>
+                <option value="ciorna">{{ tr("Ciornă", "Draft") }}</option>
+                <option value="publicat">{{ tr("Publicat", "Published") }}</option>
             </select>
         </div>
     </div>
     <div class="mb-3">
-        <label class="form-label fw-bold">Titlu Capitol *</label>
+        <label class="form-label fw-bold">{{ tr("Titlu Capitol *", "Chapter title *") }}</label>
         <input type="text" name="titlu" class="form-control" required>
     </div>
     <div class="mb-3">
-        <label class="form-label fw-bold">Conținut *</label>
+        <label class="form-label fw-bold">{{ tr("Conținut *", "Content *") }}</label>
         <textarea name="continut" class="form-control" rows="10" required placeholder="Scrie textul capitolului aici..."></textarea>
     </div>
     <div class="row bg-light p-3 border rounded mb-4 mx-0">
         <div class="col-md-6 form-check form-switch mt-2">
             <input class="form-check-input" type="checkbox" id="flexSwitchCheckDefault" name="este_gratuit">
-            <label class="form-check-label fw-bold" for="flexSwitchCheckDefault">Acest capitol este GRATUIT</label>
+            <label class="form-check-label fw-bold" for="flexSwitchCheckDefault">{{ tr("Acest capitol este GRATUIT", "This chapter is FREE") }}</label>
         </div>
         <div class="col-md-6">
-            <label class="form-label fw-bold">Cost (Puncte)</label>
+            <label class="form-label fw-bold">{{ tr("Cost (Puncte)", "Cost (points)") }}</label>
             <input type="number" name="cost_puncte" class="form-control" value="0" min="0">
-            <small class="text-muted">Ignorat dacă capitolul este gratuit.</small>
+            <small class="text-muted">{{ tr("Ignorat dacă capitolul este gratuit.", "Ignored for free chapters.") }}</small>
         </div>
     </div>
     <div>
-        <button type="submit" class="btn btn-success">Salvează Capitol</button>
-        <a href="/capitole" class="btn btn-secondary ms-2">Anulează</a>
+        <button type="submit" class="btn btn-success">{{ tr("Salvează Capitol", "Save chapter") }}</button>
+        <a href="/capitole" class="btn btn-secondary ms-2">{{ tr("Anulează", "Cancel") }}</a>
     </div>
 </form>
 {% endblock %}
