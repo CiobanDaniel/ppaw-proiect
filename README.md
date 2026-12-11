@@ -22,23 +22,29 @@ Creator Hub este un MVP database-first pentru o platformă de tip creator. Aplic
 PPAW/
 ├── alembic/                    # Migrări PostgreSQL
 ├── backend/
-│   ├── admin/                  # Module MVC: content, community, finance, operations, docs
+│   ├── admin/                  # Administrare MVC, pe domenii
+│   ├── catalog/                # Catalog public, bibliotecă, comentarii și acces
+│   ├── commerce/               # Puncte și abonamente
+│   ├── db/                     # Modele ORM suplimentare, grupate pe domenii
+│   ├── media/                  # Imagini, PDF, EPUB și video pentru capitole
+│   ├── services/               # Logică de aplicație și servicii comune
+│   ├── studio/                 # Cărți, capitole și revizii ale creatorilor
+│   ├── templates/              # Șabloane pentru administrare
 │   ├── api_router.py           # API-ul categoriilor
-│   ├── public_catalog_router.py # API-ul catalogului public
-│   ├── access_sessions.py      # Cookie-uri și sesiuni persistate
-│   ├── authentication.py       # Derivarea parolei și verificarea adminului
-│   ├── config.py               # Configurare comună
-│   ├── crud.py                 # Accesori SQLAlchemy
-│   ├── community_accessors.py   # Moderare pentru comentarii și recenzii
-│   ├── models.py               # Modele ORM
+│   ├── models.py               # Modele ORM și metadate comune
+│   ├── crud.py                 # Accesori SQLAlchemy comuni
 │   └── main.py                 # Punct de intrare FastAPI
-├── frontend/                   # React/Vite; `dist/` este produs de build
+├── frontend/src/
+│   ├── account/                # Interfața contului
+│   ├── components/             # Catalog și componente de aplicație
+│   ├── reader/                 # Afișarea conținutului și comentarii
+│   └── studio/                 # Editoarele și studioul creatorului
 ├── alembic.ini
 ├── requirements.txt
 └── README.md
 ```
 
-`backend/main.py` păstrează doar configurarea aplicației, securitatea zonei admin, excepțiile și servirea frontendului. Rutele MVC sunt împărțite pe domenii în `backend/admin/`.
+Modulele mutate păstrează aceleași endpointuri și aceeași schemă PostgreSQL; reorganizarea nu necesită o migrare nouă. `backend/main.py` configurează aplicația și înregistrează rutele. Modelele din `backend/db/` sunt încărcate prin `backend/models.py`, inclusiv pentru Alembic.
 
 ## Instalare locală
 
