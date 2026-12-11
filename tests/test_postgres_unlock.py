@@ -11,7 +11,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from backend.chapter_ebooks import download_pdf
-from backend.chapter_epubs import download_epub
+from backend.media.epubs import download_epub
 from backend.chapter_images import get_image
 from backend.media.videos import stream_video
 from backend.crud import DATABASE_URL

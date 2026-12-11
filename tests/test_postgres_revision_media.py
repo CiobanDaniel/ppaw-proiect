@@ -9,7 +9,7 @@ from fastapi import HTTPException, UploadFile
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
-from backend.chapter_epubs import download_epub
+from backend.media.epubs import download_epub
 from backend.media.videos import stream_video
 from backend.crud import DATABASE_URL
 from backend.models import Utilizatori
