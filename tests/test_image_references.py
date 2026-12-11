@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 from fastapi import HTTPException
 
-from backend.chapter_images import delete_image
+from backend.media.images import delete_image
 from backend.crud import AdminOperationError
 from backend.services.image_references import referenced_image_ids
 from backend.services.studio_chapters import StudioChapters
@@ -26,7 +26,7 @@ class ImageReferenceTests(unittest.TestCase):
                 StudioChapters(db).save(1, 2, 1, 'Titlu', '[imagine:999]', 7, 'markdown')
         db.commit.assert_not_called()
 
-    @patch('backend.chapter_images.lock_editable_book')
+    @patch('backend.media.images.lock_editable_book')
     def test_referenced_image_cannot_be_deleted(self, _lock):
         db = MagicMock()
         image_query, chapter_query = MagicMock(), MagicMock()

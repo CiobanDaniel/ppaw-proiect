@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from backend.media.ebooks import download_pdf
 from backend.media.epubs import download_epub
-from backend.chapter_images import get_image
+from backend.media.images import get_image
 from backend.media.videos import stream_video
 from backend.crud import DATABASE_URL
 from backend.models import DeblocariCapitole, EbookCapitol, EpubCapitol, ImaginiCapitol, TranzactiiPuncte, Utilizatori, VenituriAutori, VideoCapitol

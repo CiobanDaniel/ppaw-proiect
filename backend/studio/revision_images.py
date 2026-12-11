@@ -9,13 +9,13 @@ from sqlalchemy.orm import Session
 try:
     from ..account_router import require_user
     from ..api_dependencies import get_db
-    from ..chapter_images import MAX_IMAGE_BYTES, MAX_IMAGES_PER_CHAPTER, image_type
+    from ..media.images import MAX_IMAGE_BYTES, MAX_IMAGES_PER_CHAPTER, image_type
     from ..models import ImagineRevizie, RevizieCarte, Utilizatori
     from ..services.book_revisions import BookRevisions
 except ImportError:
     from account_router import require_user
     from api_dependencies import get_db
-    from chapter_images import MAX_IMAGE_BYTES, MAX_IMAGES_PER_CHAPTER, image_type
+    from media.images import MAX_IMAGE_BYTES, MAX_IMAGES_PER_CHAPTER, image_type
     from models import ImagineRevizie, RevizieCarte, Utilizatori
     from services.book_revisions import BookRevisions
 
