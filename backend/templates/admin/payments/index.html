@@ -1,19 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Istoric Plăți{% endblock %}
 {% block content %}
-<h2 class="text-success mb-4">Istoric Plăți Platformă</h2>
-<div class="alert alert-info">Aici poți audita plățile efectuate de utilizatori și poți procesa rambursări dacă este necesar.</div>
+<h2 class="text-success mb-4">{{ tr("Istoric Plăți Platformă", "Platform payment history") }}</h2>
+<div class="alert alert-info">{{ tr("Aici poți audita plățile efectuate de utilizatori și poți procesa rambursări dacă este necesar.", "Review user payments and process refunds when needed.") }}</div>
 
 <table class="table table-hover table-bordered align-middle shadow-sm">
     <thead class="table-dark">
         <tr>
-            <th>ID Tranzacție</th>
-            <th>Utilizator</th>
-            <th>Suma</th>
-            <th>Scop</th>
-            <th>Stare</th>
-            <th>Data Creării</th>
-            <th class="text-center">Acțiuni</th>
+            <th>{{ tr("ID Tranzacție", "Transaction ID") }}</th>
+            <th>{{ tr("Utilizator", "User") }}</th>
+            <th>{{ tr("Suma", "Amount") }}</th>
+            <th>{{ tr("Scop", "Purpose") }}</th>
+            <th>{{ tr("Stare", "Status") }}</th>
+            <th>{{ tr("Data Creării", "Created") }}</th>
+            <th class="text-center">{{ tr("Acțiuni", "Actions") }}</th>
         </tr>
     </thead>
     <tbody>
@@ -25,9 +25,9 @@
             <td>{{ p.scop_plata }}</td>
             <td>
                 {% if p.stare == 'finalizat' %}
-                    <span class="badge bg-success">Finalizat</span>
+                    <span class="badge bg-success">{{ tr("Finalizat", "Completed") }}</span>
                 {% elif p.stare == 'in_asteptare' %}
-                    <span class="badge bg-warning text-dark">În așteptare</span>
+                    <span class="badge bg-warning text-dark">{{ tr("În așteptare", "Pending") }}</span>
                 {% else %}
                     <span class="badge bg-danger">{{ p.stare }}</span>
                 {% endif %}
@@ -35,15 +35,15 @@
             <td><small>{{ p.data_crearii.strftime('%d-%m-%Y %H:%M') if p.data_crearii else '-' }}</small></td>
             <td class="text-center">
                 {% if p.stare == 'finalizat' %}
-                    <a href="/plati/rambursare/{{ p.id }}" class="btn btn-sm btn-outline-danger">Rambursează</a>
+                    <a href="/plati/rambursare/{{ p.id }}" class="btn btn-sm btn-outline-danger">{{ tr("Rambursează", "Refund") }}</a>
                 {% else %}
-                    <button class="btn btn-sm btn-outline-secondary" disabled>Rambursată</button>
+                    <button class="btn btn-sm btn-outline-secondary" disabled>{{ tr("Rambursată", "Refunded") }}</button>
                 {% endif %}
             </td>
         </tr>
         {% else %}
         <tr>
-            <td colspan="7" class="text-center text-muted py-4">Nu există încă plăți înregistrate în mediul demonstrativ.</td>
+            <td colspan="7" class="text-center text-muted py-4">{{ tr("Nu există încă plăți înregistrate în mediul demonstrativ.", "There are no payments recorded in the demonstration environment.") }}</td>
         </tr>
         {% endfor %}
     </tbody>
