@@ -10,7 +10,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from backend.chapter_epubs import download_epub
-from backend.chapter_videos import stream_video
+from backend.media.videos import stream_video
 from backend.crud import DATABASE_URL
 from backend.models import Utilizatori
 from backend.studio.revision_ebooks import EbookChange

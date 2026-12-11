@@ -9,7 +9,7 @@ from fastapi import HTTPException, UploadFile
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from backend.chapter_videos import stream_video, upload_video
+from backend.media.videos import stream_video, upload_video
 from backend.crud import DATABASE_URL
 from backend.models import Utilizatori
 from backend.services.book_revisions import BookRevisions
