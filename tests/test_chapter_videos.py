@@ -1,6 +1,6 @@
 import unittest
 
-from backend.chapter_videos import byte_range
+from backend.media.videos import byte_range
 
 
 class VideoRangeTests(unittest.TestCase):

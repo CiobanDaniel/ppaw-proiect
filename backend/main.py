@@ -20,7 +20,7 @@ try:  # Compatibil cu `uvicorn backend.main:app` și `uvicorn main:app` din back
     from .studio.books import router as creator_router
     from .chapter_images import router as chapter_images_router
     from .chapter_ebooks import router as chapter_ebooks_router
-    from .chapter_videos import router as chapter_videos_router
+    from .media.videos import router as chapter_videos_router
     from .chapter_epubs import router as chapter_epubs_router
     from .catalog.access import router as chapter_access_router
     from .catalog.comments import router as chapter_comments_router
@@ -47,7 +47,7 @@ except ImportError:
     from studio.books import router as creator_router
     from chapter_images import router as chapter_images_router
     from chapter_ebooks import router as chapter_ebooks_router
-    from chapter_videos import router as chapter_videos_router
+    from media.videos import router as chapter_videos_router
     from chapter_epubs import router as chapter_epubs_router
     from catalog.access import router as chapter_access_router
     from catalog.comments import router as chapter_comments_router
