@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import './workspace.css'
 import Account from './account/Account'
@@ -48,19 +48,19 @@ function App() {
     window.localStorage.setItem('creator-hub-language', language)
     window.localStorage.setItem('creator-hub-theme', theme)
   }, [language, theme])
-  const t = translator(language)
+  const t = useMemo(() => translator(language), [language])
   if (window.location.pathname === ADMIN_CATEGORIES_PATH) return <LanguageContext.Provider value={language}><PreferencesControls language={language} setLanguage={setLanguage} theme={theme} setTheme={setTheme} t={t} /><CategoryManager /></LanguageContext.Provider>
   return <LanguageContext.Provider value={language}><div className="app-layout">
     <a className="skip-link" href="#site-content">{t('skipContent')}</a>
     <aside className="site-sidebar" aria-label={t('navigation')}>
-      <a className="site-brand" href="/" aria-label="Creator Hub"><span className="brand-mark">C<span>✳</span></span><span>creator<span className="brand-accent">hub</span><small>{t('brandSub')}</small></span></a>
+      <a className="site-brand" href="/" aria-label="Creator Hub" onClick={(event) => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); navigate('/') } }}><span className="brand-mark">C<span>✳</span></span><span>creator<span className="brand-accent">hub</span><small>{t('brandSub')}</small></span></a>
       <p className="sidebar-label">{t('discoverLabel')}</p>
       <nav aria-label={t('navigation')}><NavigationLinks path={path} navigate={navigate} t={t} /></nav>
       <div className="sidebar-note"><span className="sidebar-note-icon">✳</span><strong>{t('sidebarTitle')}</strong><p>{t('sidebarText')}</p></div>
       <div className="sidebar-bottom"><span>© Creator Hub</span><span>{t('platform')}</span></div>
     </aside>
     <div className="site-body">
-      <header className="site-header"><button ref={menuButton} className="mobile-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="mobile-navigation" aria-label={t(menuOpen ? 'closeMenu' : 'openMenu')} onClick={() => setMenuOpen((open) => !open)}><span aria-hidden="true">{menuOpen ? '×' : '☰'}</span></button><a className="mobile-brand" href="/" onClick={(event) => { event.preventDefault(); navigate('/') }}>creator<span>hub</span></a><span className="header-context">{t('headerContext')}</span>
+      <header className="site-header"><button ref={menuButton} className="mobile-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="mobile-navigation" aria-label={t(menuOpen ? 'closeMenu' : 'openMenu')} onClick={() => setMenuOpen((open) => !open)} onKeyDown={(event) => { if (event.key === 'Escape' && menuOpen) setMenuOpen(false) }}><span aria-hidden="true">{menuOpen ? '×' : '☰'}</span></button><a className="mobile-brand" href="/" onClick={(event) => { event.preventDefault(); navigate('/') }}>creator<span>hub</span></a><span className="header-context">{t('headerContext')}</span>
         <div className="header-actions"><PreferencesControls language={language} setLanguage={setLanguage} theme={theme} setTheme={setTheme} t={t} />
           <a className="account-link" href="/account" onClick={(event) => { event.preventDefault(); navigate('/account') }}>{t('account')} <span aria-hidden="true">↗</span></a></div>
       </header>
@@ -69,7 +69,7 @@ function App() {
       <div hidden={path === '/'}><Account page={path} navigate={navigate} t={t} language={language} /></div>
       {path === '/' && <PublicCatalog language={language} t={t} />}
       </div>
-      <footer className="site-footer"><span>© 2026 creatorhub</span><span>{t('footerText')}</span><a href="/" onClick={(event) => { event.preventDefault(); navigate('/') }}>{t('explore')} ↑</a></footer>
+      <footer className="site-footer"><span>© {new Date().getFullYear()} creatorhub</span><span>{t('footerText')}</span><a href="/" onClick={(event) => { event.preventDefault(); navigate('/') }}>{t('explore')} ↑</a></footer>
     </div>
   </div></LanguageContext.Provider>
 }

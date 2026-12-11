@@ -1,11 +1,11 @@
 :root {
   --page: #f7f6f2; --surface: #fff; --surface-soft: #f0eee8; --ink: #202b28;
-  --muted: #78827c; --line: #e8e8e0; --accent: #486f61; --accent-dark: #294d41;
+  --muted: #58655e; --line: #e8e8e0; --accent: #486f61; --accent-dark: #294d41;
   --accent-soft: #e7f0e9; --hero: #e9eee4; --shadow: 0 16px 40px rgb(34 52 43 / 6%);
 }
 :root[data-theme='dark'] {
   --page: #151c19; --surface: #1d2722; --surface-soft: #25332b; --ink: #f1f3eb;
-  --muted: #a7b6ab; --line: #35453a; --accent: #a2cbb0; --accent-dark: #c0e0cb;
+  --muted: #b7c6bb; --line: #35453a; --accent: #a2cbb0; --accent-dark: #c0e0cb;
   --accent-soft: #2a4033; --hero: #263b30; --shadow: 0 16px 40px rgb(0 0 0 / 15%);
 }
 body, :root[data-theme='dark'] body { background: var(--page); color: var(--ink); }
