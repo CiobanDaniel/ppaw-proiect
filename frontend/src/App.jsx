@@ -47,6 +47,7 @@ function App() {
     document.documentElement.lang = language
     document.documentElement.dataset.theme = theme
     window.localStorage.setItem('creator-hub-language', language)
+    document.cookie = `creator_hub_language=${language}; Path=/; SameSite=Lax; Max-Age=31536000`
     window.localStorage.setItem('creator-hub-theme', theme)
   }, [language, theme])
   const t = useMemo(() => translator(language), [language])
