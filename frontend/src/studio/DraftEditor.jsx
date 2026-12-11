@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import ChapterTextEditor from './studio/ChapterTextEditor'
-import ChapterImages from './studio/ChapterImages'
-import ChapterEbook from './studio/ChapterEbook'
-import ChapterVideo from './studio/ChapterVideo'
-import ChapterEpub from './studio/ChapterEpub'
-import { useText } from './languageContext'
-import ErrorNotice from './ErrorNotice'
+import ChapterTextEditor from './ChapterTextEditor'
+import ChapterImages from './ChapterImages'
+import ChapterEbook from './ChapterEbook'
+import ChapterVideo from './ChapterVideo'
+import ChapterEpub from './ChapterEpub'
+import { useText } from '../languageContext'
+import ErrorNotice from '../ErrorNotice'
 
 async function request(path, options = {}) {
   const response = await fetch(`/api/studio/carti/${path}`, {

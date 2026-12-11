@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import ChapterContent from './ChapterContent'
-import RevisionImages from './studio/RevisionImages'
-import RevisionEbook from './studio/RevisionEbook'
-import RevisionMedia from './studio/RevisionMedia'
-import { useText } from './languageContext'
-import ErrorNotice from './ErrorNotice'
+import ChapterContent from '../ChapterContent'
+import RevisionImages from './RevisionImages'
+import RevisionEbook from './RevisionEbook'
+import RevisionMedia from './RevisionMedia'
+import { useText } from '../languageContext'
+import ErrorNotice from '../ErrorNotice'
 
 function sortedImages(revision) {
   return { ...revision, capitole: revision.capitole.map((chapter) => ({
