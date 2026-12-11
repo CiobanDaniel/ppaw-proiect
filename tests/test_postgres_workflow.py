@@ -13,7 +13,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from backend.chapter_images import ImageOrder, reorder_images
-from backend.chapter_ebooks import download_pdf, upload_pdf
+from backend.media.ebooks import download_pdf, upload_pdf
 from backend.crud import DATABASE_URL, AdminOperationError
 from backend.models import ImaginiCapitol, Utilizatori
 from backend.studio.revision_images import read_revision_image, upload_revision_image

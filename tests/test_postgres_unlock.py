@@ -10,7 +10,7 @@ from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from backend.chapter_ebooks import download_pdf
+from backend.media.ebooks import download_pdf
 from backend.media.epubs import download_epub
 from backend.chapter_images import get_image
 from backend.media.videos import stream_video
