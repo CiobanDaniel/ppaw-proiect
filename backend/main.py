@@ -22,7 +22,7 @@ try:  # Compatibil cu `uvicorn backend.main:app` și `uvicorn main:app` din back
     from .chapter_ebooks import router as chapter_ebooks_router
     from .chapter_videos import router as chapter_videos_router
     from .chapter_epubs import router as chapter_epubs_router
-    from .chapter_access_router import router as chapter_access_router
+    from .catalog.access import router as chapter_access_router
     from .catalog.comments import router as chapter_comments_router
     from .catalog.library import router as library_router
     from .commerce.points import router as point_purchases_router
@@ -34,7 +34,7 @@ try:  # Compatibil cu `uvicorn backend.main:app` și `uvicorn main:app` din back
     from .studio_chapters_router import router as studio_chapters_router
     from .crud import SessionLocal
     from .models import Utilizatori
-    from .public_catalog_router import public_catalog_router
+    from .catalog.public import public_catalog_router
 except ImportError:
     from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, clear_access_cookie, set_access_cookie
     from account_router import router as account_router
@@ -49,7 +49,7 @@ except ImportError:
     from chapter_ebooks import router as chapter_ebooks_router
     from chapter_videos import router as chapter_videos_router
     from chapter_epubs import router as chapter_epubs_router
-    from chapter_access_router import router as chapter_access_router
+    from catalog.access import router as chapter_access_router
     from catalog.comments import router as chapter_comments_router
     from catalog.library import router as library_router
     from commerce.points import router as point_purchases_router
@@ -61,7 +61,7 @@ except ImportError:
     from studio_chapters_router import router as studio_chapters_router
     from crud import SessionLocal
     from models import Utilizatori
-    from public_catalog_router import public_catalog_router
+    from catalog.public import public_catalog_router
 
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
