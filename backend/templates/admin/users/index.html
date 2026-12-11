@@ -4,17 +4,17 @@
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="m-0">Lista Utilizatori</h2>
-    <a href="/utilizatori/creare" class="btn btn-primary">Adaugă Utilizator Nou</a>
+    <h2 class="m-0">{{ tr("Lista Utilizatori", "Users") }}</h2>
+    <a href="/utilizatori/creare" class="btn btn-primary">{{ tr("Adaugă Utilizator Nou", "Add user") }}</a>
 </div>
 
 <table class="table table-hover table-bordered align-middle">
     <thead class="table-dark">
         <tr>
-            <th>Nume Utilizator</th>
+            <th>{{ tr("Nume Utilizator", "Username") }}</th>
             <th>Email</th>
-            <th>Rol</th>
-            <th class="text-center">Acțiuni</th>
+            <th>{{ tr("Rol", "Role") }}</th>
+            <th class="text-center">{{ tr("Acțiuni", "Actions") }}</th>
         </tr>
     </thead>
     <tbody>
@@ -24,10 +24,10 @@
             <td>{{ utilizator.email }}</td>
             <td><span class="badge bg-secondary">{{ utilizator.rol }}</span></td>
             <td class="text-center">
-                <a href="/utilizatori/detalii/{{ utilizator.id }}" class="btn btn-sm btn-outline-info">Detalii</a>
-                <a href="/utilizatori/editare/{{ utilizator.id }}" class="btn btn-sm btn-outline-primary">Editare</a>
+                <a href="/utilizatori/detalii/{{ utilizator.id }}" class="btn btn-sm btn-outline-info">{{ tr("Detalii", "Details") }}</a>
+                <a href="/utilizatori/editare/{{ utilizator.id }}" class="btn btn-sm btn-outline-primary">{{ tr("Editare", "Edit") }}</a>
                 <form action="/utilizatori/stergere/{{ utilizator.id }}" method="post" class="d-inline" onsubmit="return confirm('Ștergi logic utilizatorul? Istoricul rămâne în baza de date.');">
-                    <button class="btn btn-sm btn-outline-danger">Ștergere</button>
+                    <button class="btn btn-sm btn-outline-danger">{{ tr("Ștergere", "Delete") }}</button>
                 </form>
             </td>
         </tr>

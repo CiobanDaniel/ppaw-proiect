@@ -3,7 +3,7 @@
 {% block title %}Detalii Utilizator{% endblock %}
 
 {% block content %}
-<h2 class="mb-4">Detalii Utilizator</h2>
+<h2 class="mb-4">{{ tr("Detalii Utilizator", "User details") }}</h2>
 <div class="card shadow-sm" style="max-width: 600px;">
     <div class="card-body">
         <h5 class="card-title text-primary">{{ utilizator.nume_utilizator }}</h5>
@@ -12,22 +12,22 @@
             <dt class="col-sm-4">Email</dt>
             <dd class="col-sm-8">{{ utilizator.email }}</dd>
             
-            <dt class="col-sm-4">Rol</dt>
+            <dt class="col-sm-4">{{ tr("Rol", "Role") }}</dt>
             <dd class="col-sm-8">{{ utilizator.rol }}</dd>
             
-            <dt class="col-sm-4">Telefon</dt>
+            <dt class="col-sm-4">{{ tr("Telefon", "Phone") }}</dt>
             <dd class="col-sm-8">{{ utilizator.telefon or '-' }}</dd>
 
-            <dt class="col-sm-4">Adresa</dt>
+            <dt class="col-sm-4">{{ tr("Adresa", "Address") }}</dt>
             <dd class="col-sm-8">{{ utilizator.adresa or '-' }}</dd>
 
-            <dt class="col-sm-4">Data Nașterii</dt>
+            <dt class="col-sm-4">{{ tr("Data Nașterii", "Date of birth") }}</dt>
             <dd class="col-sm-8">{{ utilizator.data_nasterii or '-' }}</dd>
         </dl>
     </div>
     <div class="card-footer bg-light">
-        <a href="/utilizatori/editare/{{ utilizator.id }}" class="btn btn-primary">Editare</a>
-        <a href="/utilizatori" class="btn btn-secondary">Înapoi la listă</a>
+        <a href="/utilizatori/editare/{{ utilizator.id }}" class="btn btn-primary">{{ tr("Editare", "Edit") }}</a>
+        <a href="/utilizatori" class="btn btn-secondary">{{ tr("Înapoi la listă", "Back to list") }}</a>
     </div>
 </div>
 {% endblock %}
