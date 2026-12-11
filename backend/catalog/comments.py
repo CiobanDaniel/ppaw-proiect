@@ -5,11 +5,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 try:
-    from .account_router import require_user, same_origin
-    from .api_dependencies import get_db
-    from .services.catalog import CatalogPublicService
-    from .models import Comentarii, Utilizatori
-    from .services.chapter_access import can_access
+    from ..account_router import require_user, same_origin
+    from ..api_dependencies import get_db
+    from ..services.catalog import CatalogPublicService
+    from ..models import Comentarii, Utilizatori
+    from ..services.chapter_access import can_access
 except ImportError:
     from account_router import require_user, same_origin
     from api_dependencies import get_db

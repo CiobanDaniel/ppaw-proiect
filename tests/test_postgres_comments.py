@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from backend.chapter_comments import CommentData, add_comment, delete_comment, list_comments
+from backend.catalog.comments import CommentData, add_comment, delete_comment, list_comments
 from backend.crud import DATABASE_URL
 from backend.models import Utilizatori
 from backend.services.creator_studio import CreatorStudio
