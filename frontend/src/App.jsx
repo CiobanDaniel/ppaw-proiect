@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import './workspace.css'
-import Account from './Account'
+import Account from './account/Account'
 import PreferencesControls from './PreferencesControls'
 import { translator } from './preferences'
 import CategoryManager from './components/CategoryManager'

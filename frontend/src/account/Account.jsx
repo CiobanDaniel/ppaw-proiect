@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import CreatorStudio from './studio/CreatorStudio'
-import { useText } from './languageContext'
-import ErrorNotice from './ErrorNotice'
+import CreatorStudio from '../studio/CreatorStudio'
+import { useText } from '../languageContext'
+import ErrorNotice from '../ErrorNotice'
 
 async function accountRequest(path, options = {}) {
   const response = await fetch(`/api/cont${path}`, {
