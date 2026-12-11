@@ -38,10 +38,24 @@ export default function PublicCatalog({ language, t }) {
   }
 
   useEffect(() => {
-    const bookId = new URLSearchParams(window.location.search).get('book')
-    if (bookId && /^[1-9]\d*$/.test(bookId)) {
-      requestJson(`/carti/${bookId}`).then(setCarteSelectata).catch((error) => setEroare(messageFrom(error)))
+    let requestVersion = 0
+    const syncBookWithUrl = () => {
+      const version = ++requestVersion
+      if (window.location.pathname !== '/') return
+      const bookId = new URLSearchParams(window.location.search).get('book')
+      setCapitolCitit(null)
+      setEroare('')
+      if (!bookId || !/^[1-9]\d*$/.test(bookId)) {
+        setCarteSelectata(null)
+        return
+      }
+      requestJson(`/carti/${bookId}`)
+        .then((book) => { if (version === requestVersion) setCarteSelectata(book) })
+        .catch((error) => { if (version === requestVersion) { setCarteSelectata(null); setEroare(messageFrom(error)) } })
     }
+    syncBookWithUrl()
+    window.addEventListener('popstate', syncBookWithUrl)
+    return () => { requestVersion++; window.removeEventListener('popstate', syncBookWithUrl) }
   }, [])
 
   useEffect(() => {
@@ -75,7 +89,9 @@ export default function PublicCatalog({ language, t }) {
     setLibraryMessage('')
     setOpeningBook(carteId)
     try {
-      setCarteSelectata(await requestJson(`/carti/${carteId}`))
+      const book = await requestJson(`/carti/${carteId}`)
+      window.history.pushState({}, '', `/?book=${book.id}`)
+      setCarteSelectata(book)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (error) {
       setEroare(messageFrom(error))
@@ -155,7 +171,7 @@ export default function PublicCatalog({ language, t }) {
   if (carteSelectata) {
     return (
       <main className="detail-shell">
-        <button className="back-link" onClick={() => setCarteSelectata(null)}>← {t('backCatalog')}</button>
+        <button className="back-link" onClick={() => { window.history.pushState({}, '', '/'); setCarteSelectata(null); setEroare('') }}>← {t('backCatalog')}</button>
         <ErrorNotice message={eroare} className="notice error" />
         {libraryMessage && <p role="status">{t(libraryMessage)}</p>}
         <section className="book-detail">

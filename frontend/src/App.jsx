@@ -38,6 +38,7 @@ function App() {
     const navigation = new Event('creatorhub:before-navigate', { cancelable: true })
     if (!window.dispatchEvent(navigation)) return
     window.history.pushState({}, '', destination)
+    if (destination === '/' && path === '/') window.dispatchEvent(new Event('creatorhub:catalog'))
     setPath(window.location.pathname)
     setMenuOpen(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
