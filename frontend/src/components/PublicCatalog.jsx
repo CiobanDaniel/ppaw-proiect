@@ -14,13 +14,28 @@ export default function PublicCatalog({ language, t }) {
   const [cautare, setCautare] = useState('')
   const [categorieActiva, setCategorieActiva] = useState('__all__')
   const [libraryMessage, setLibraryMessage] = useState('')
+  const [reloadCatalog, setReloadCatalog] = useState(0)
+  const [openingBook, setOpeningBook] = useState(null)
 
   useEffect(() => {
+    let active = true
     requestJson('/carti')
-      .then(setCarti)
-      .catch((error) => setEroare(messageFrom(error)))
-      .finally(() => setIncarca(false))
-  }, [])
+      .then((books) => { if (active) setCarti(books) })
+      .catch((error) => { if (active) setEroare(messageFrom(error)) })
+      .finally(() => { if (active) setIncarca(false) })
+    return () => { active = false }
+  }, [reloadCatalog])
+
+  function retryCatalog() {
+    setEroare('')
+    setIncarca(true)
+    setReloadCatalog((version) => version + 1)
+  }
+
+  function resetFilters() {
+    setCautare('')
+    setCategorieActiva('__all__')
+  }
 
   useEffect(() => {
     const bookId = new URLSearchParams(window.location.search).get('book')
@@ -58,11 +73,14 @@ export default function PublicCatalog({ language, t }) {
     setEroare('')
     setCapitolCitit(null)
     setLibraryMessage('')
+    setOpeningBook(carteId)
     try {
       setCarteSelectata(await requestJson(`/carti/${carteId}`))
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (error) {
       setEroare(messageFrom(error))
+    } finally {
+      setOpeningBook(null)
     }
   }
 
@@ -174,25 +192,26 @@ export default function PublicCatalog({ language, t }) {
           <h1>{t('featuredIntro')}</h1><p>{t('featuredDesc')}</p>
           <a className="hero-action" href="#catalog">{t('exploreCatalog')} <span aria-hidden="true">↗</span></a>
         </div>
-        {carti[0] && <button className="featured-book" type="button" onClick={() => deschideCarte(carti[0].id)} aria-label={`${t('view')}: ${carti[0].titlu}`}>
+        {carti[0] && <button className="featured-book" type="button" disabled={openingBook !== null} onClick={() => deschideCarte(carti[0].id)} aria-label={`${t('view')}: ${carti[0].titlu}`}>
           <span className="featured-orbit orbit-one" aria-hidden="true"></span><span className="featured-orbit orbit-two" aria-hidden="true"></span>
           <span className="featured-cover">{carti[0].url_imagine_coperta ? <img src={carti[0].url_imagine_coperta} alt="" /> : <span>{carti[0].titlu.slice(0, 2).toUpperCase()}</span>}</span>
           <span className="featured-caption"><strong>{carti[0].titlu}</strong><small>{carti[0].autor || t('author')}</small></span>
         </button>}
       </header>
       <section className="catalog" id="catalog" aria-labelledby="catalog-title">
-        <div className="section-heading"><div><p className="eyebrow">{t('catalog')}</p><h2 id="catalog-title">{t('browse')}</h2><p className="section-subtitle">{t('sectionSubtitle')}</p></div><span>{cartiFiltrate.length} {t('available')}</span></div>
+        <div className="section-heading"><div><p className="eyebrow">{t('catalog')}</p><h2 id="catalog-title">{t('browse')}</h2><p className="section-subtitle">{t('sectionSubtitle')}</p></div><span role="status" aria-live="polite">{!incarca && !eroare ? `${cartiFiltrate.length} ${t('available')}` : ''}</span></div>
         <ErrorNotice message={eroare} className="notice error" />
-        <div className="catalog-tools"><label className="search-field">{t('search')}<input id="catalog-search" type="search" value={cautare} onChange={(event) => setCautare(event.target.value)} placeholder={t('placeholder')} /></label><div className="category-filters" aria-label={t('categories')}>{categorii.map((categorie) => <button key={categorie} type="button" className={categorieActiva === categorie ? 'filter-button active' : 'filter-button'} onClick={() => setCategorieActiva(categorie)}>{categorie === '__all__' ? t('all') : categorie}</button>)}</div></div>
-        {incarca ? <p className="loading">{t('loading')}</p> : (
+        {eroare && carti.length === 0 && <button className="text-button" type="button" onClick={retryCatalog}>{t('retry')}</button>}
+        <div className="catalog-tools"><label className="search-field">{t('search')}<input id="catalog-search" type="search" value={cautare} onChange={(event) => setCautare(event.target.value)} placeholder={t('placeholder')} /></label><div className="category-filters" aria-label={t('categories')}>{categorii.map((categorie) => <button key={categorie} type="button" className={categorieActiva === categorie ? 'filter-button active' : 'filter-button'} aria-pressed={categorieActiva === categorie} onClick={() => setCategorieActiva(categorie)}>{categorie === '__all__' ? t('all') : categorie}</button>)}</div></div>
+        {incarca ? <p className="loading" role="status">{t('loading')}</p> : (
           <div className="book-grid">{cartiFiltrate.map((carte) => (
             <article className="book-card" key={carte.id}>
               <div className="book-cover" aria-hidden="true">{carte.url_imagine_coperta ? <img src={carte.url_imagine_coperta} alt="" /> : carte.titlu.slice(0, 2).toUpperCase()}</div>
-              <div className="book-card-content"><p className="author">{carte.autor || t('author')}</p><h3>{carte.titlu}</h3><p>{carte.descriere || t('description')}</p><button className="text-button" onClick={() => deschideCarte(carte.id)}>{t('view')} <span aria-hidden="true">→</span></button></div>
+              <div className="book-card-content"><p className="author">{carte.autor || t('author')}</p><h3>{carte.titlu}</h3><p>{carte.descriere || t('description')}</p><button className="text-button" type="button" disabled={openingBook !== null} onClick={() => deschideCarte(carte.id)} aria-label={`${t('view')}: ${carte.titlu}`}>{openingBook === carte.id ? t('opening') : t('view')} <span aria-hidden="true">→</span></button></div>
             </article>
           ))}</div>
         )}
-        {!incarca && cartiFiltrate.length === 0 && !eroare && <div className="notice">{t('noResults')}</div>}
+        {!incarca && cartiFiltrate.length === 0 && !eroare && <div className="notice" role="status"><p>{t(carti.length === 0 ? 'emptyCatalog' : 'noResults')}</p>{carti.length > 0 && <button className="text-button" type="button" onClick={resetFilters}>{t('resetFilters')}</button>}</div>}
       </section>
     </main>
   )
