@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 
 from pydantic import ValidationError
 
-from backend.creator_router import DraftData, create_draft
+from backend.studio.books import DraftData, create_draft
 from backend.crud import AdminOperationError
 from backend.models import ProfilAutor
 from backend.services.creator_studio import CreatorStudio
