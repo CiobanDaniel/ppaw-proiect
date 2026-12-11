@@ -74,7 +74,7 @@ export default function PublicCatalog({ language, t }) {
       })
       const data = await response.json().catch(() => null)
       if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : t('libraryError'))
-      setLibraryMessage(t('libraryAdded'))
+      setLibraryMessage('libraryAdded')
     } catch (error) { setEroare(messageFrom(error)) }
   }
 
@@ -113,7 +113,7 @@ export default function PublicCatalog({ language, t }) {
       const data = await response.json().catch(() => null)
       if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : t('refundError'))
       window.dispatchEvent(new CustomEvent('creatorhub:points', { detail: data.puncte }))
-      setLibraryMessage(t('refundDone'))
+      setLibraryMessage('refundDone')
     } catch (error) { setEroare(messageFrom(error)) }
   }
 
@@ -139,7 +139,7 @@ export default function PublicCatalog({ language, t }) {
       <main className="detail-shell">
         <button className="back-link" onClick={() => setCarteSelectata(null)}>← {t('backCatalog')}</button>
         <ErrorNotice message={eroare} className="notice error" />
-        {libraryMessage && <p role="status">{libraryMessage}</p>}
+        {libraryMessage && <p role="status">{t(libraryMessage)}</p>}
         <section className="book-detail">
           <div className="book-cover large-cover" aria-hidden="true">
             {carteSelectata.url_imagine_coperta ? <img src={carteSelectata.url_imagine_coperta} alt="" /> : 'CH'}

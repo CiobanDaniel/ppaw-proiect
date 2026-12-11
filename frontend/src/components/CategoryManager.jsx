@@ -44,10 +44,10 @@ export default function CategoryManager() {
       const payload = { nume, descriere: descriere || null }
       if (editId) {
         await categoriesRequest(`/${editId}`, { method: 'PUT', body: JSON.stringify(payload) })
-        setMesaj(text('Categoria a fost actualizată.', 'The category was updated.'))
+        setMesaj(['Categoria a fost actualizată.', 'The category was updated.'])
       } else {
         await categoriesRequest('', { method: 'POST', body: JSON.stringify(payload) })
-        setMesaj(text('Categoria a fost creată.', 'The category was created.'))
+        setMesaj(['Categoria a fost creată.', 'The category was created.'])
       }
       resetForm()
       await incarcaCategorii()
@@ -71,7 +71,7 @@ export default function CategoryManager() {
     try {
       await categoriesRequest(`/${categorie.id}`, { method: 'DELETE' })
       if (editId === categorie.id) resetForm()
-      setMesaj(text('Categoria a fost ștearsă.', 'The category was deleted.'))
+      setMesaj(['Categoria a fost ștearsă.', 'The category was deleted.'])
       await incarcaCategorii()
     } catch (error) {
       setEroare(messageFrom(error))
@@ -86,7 +86,7 @@ export default function CategoryManager() {
         <h1>{text('Gestionare categorii', 'Manage categories')}</h1>
         <p className="description">{text('Gestionează categoriile disponibile în catalog.', 'Manage the categories available in the catalogue.')}</p>
         <ErrorNotice message={eroare} className="notice error" />
-        {mesaj && <div className="notice" role="status">{mesaj}</div>}
+        {mesaj && <div className="notice" role="status">{text(...mesaj)}</div>}
         <section className="category-manager">
           <form className="category-form" onSubmit={salveazaCategorie}>
             <h2>{editId ? text('Editează categoria', 'Edit category') : text('Categorie nouă', 'New category')}</h2>
