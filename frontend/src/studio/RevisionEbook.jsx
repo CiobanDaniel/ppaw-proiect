@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useText } from './languageContext'
+import { useText } from '../languageContext'
 
 export default function RevisionEbook({ bookId, chapter, disabled, onUpload, onRemove }) {
   const text = useText()
