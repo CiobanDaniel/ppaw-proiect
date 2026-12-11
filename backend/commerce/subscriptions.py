@@ -8,10 +8,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 try:
-    from .account_router import require_user, same_origin
-    from .api_dependencies import get_db
-    from .models import IstoricAbonamente, NiveleAbonament, Utilizatori
-    from .services.subscriptions import activate_subscription
+    from ..account_router import require_user, same_origin
+    from ..api_dependencies import get_db
+    from ..models import IstoricAbonamente, NiveleAbonament, Utilizatori
+    from ..services.subscriptions import activate_subscription
 except ImportError:
     from account_router import require_user, same_origin
     from api_dependencies import get_db
