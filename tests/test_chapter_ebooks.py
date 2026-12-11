@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 from fastapi import HTTPException
 
-from backend.chapter_ebooks import download_pdf, looks_like_pdf
+from backend.media.ebooks import download_pdf, looks_like_pdf
 
 
 class EbookTests(unittest.TestCase):
