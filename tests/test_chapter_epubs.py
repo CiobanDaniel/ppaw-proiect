@@ -2,7 +2,7 @@ import io
 import unittest
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from backend.chapter_epubs import looks_like_epub
+from backend.media.epubs import looks_like_epub
 
 
 def make_epub(extra=None, compressed_mimetype=False):
