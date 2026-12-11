@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import ChapterContent from './ChapterContent'
-import { useText } from './languageContext'
+import ChapterContent from '../ChapterContent'
+import { useText } from '../languageContext'
 
 export default function ChapterTextEditor({ chapter }) {
   const text = useText()
