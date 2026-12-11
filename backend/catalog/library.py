@@ -5,9 +5,9 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 try:
-    from .account_router import require_user, same_origin
-    from .api_dependencies import get_db
-    from .models import BibliotecaUtilizator, Carti, Utilizatori
+    from ..account_router import require_user, same_origin
+    from ..api_dependencies import get_db
+    from ..models import BibliotecaUtilizator, Carti, Utilizatori
 except ImportError:
     from account_router import require_user, same_origin
     from api_dependencies import get_db

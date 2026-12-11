@@ -7,7 +7,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from backend.crud import DATABASE_URL
-from backend.library_router import add_book, get_library, remove_book
+from backend.catalog.library import add_book, get_library, remove_book
 from backend.models import BibliotecaUtilizator, Utilizatori
 from backend.services.creator_studio import CreatorStudio
 from backend.services.studio_chapters import StudioChapters
