@@ -16,7 +16,7 @@ from backend.chapter_images import ImageOrder, reorder_images
 from backend.chapter_ebooks import download_pdf, upload_pdf
 from backend.crud import DATABASE_URL, AdminOperationError
 from backend.models import ImaginiCapitol, Utilizatori
-from backend.revision_images import read_revision_image, upload_revision_image
+from backend.studio.revision_images import read_revision_image, upload_revision_image
 from backend.services.creator_studio import CreatorStudio
 from backend.services.book_revisions import BookRevisions
 from backend.services.studio_chapters import StudioChapters
