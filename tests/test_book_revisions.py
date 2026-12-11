@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 from pydantic import ValidationError
 
-from backend.book_revisions_router import RevisionData
+from backend.studio.revisions import RevisionData
 from backend.crud import AdminOperationError
 from backend.services.book_revisions import BookRevisions
 

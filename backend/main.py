@@ -27,11 +27,11 @@ try:  # Compatibil cu `uvicorn backend.main:app` și `uvicorn main:app` din back
     from .catalog.library import router as library_router
     from .commerce.points import router as point_purchases_router
     from .commerce.subscriptions import router as subscriptions_router
-    from .book_revisions_router import router as book_revisions_router
+    from .studio.revisions import router as book_revisions_router
     from .revision_images import router as revision_images_router
     from .revision_ebooks import router as revision_ebooks_router
     from .revision_media import router as revision_media_router
-    from .studio_chapters_router import router as studio_chapters_router
+    from .studio.chapters import router as studio_chapters_router
     from .crud import SessionLocal
     from .models import Utilizatori
     from .catalog.public import public_catalog_router
@@ -54,11 +54,11 @@ except ImportError:
     from catalog.library import router as library_router
     from commerce.points import router as point_purchases_router
     from commerce.subscriptions import router as subscriptions_router
-    from book_revisions_router import router as book_revisions_router
+    from studio.revisions import router as book_revisions_router
     from revision_images import router as revision_images_router
     from revision_ebooks import router as revision_ebooks_router
     from revision_media import router as revision_media_router
-    from studio_chapters_router import router as studio_chapters_router
+    from studio.chapters import router as studio_chapters_router
     from crud import SessionLocal
     from models import Utilizatori
     from catalog.public import public_catalog_router

@@ -7,10 +7,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 try:
-    from .account_router import require_user, same_origin
-    from .api_dependencies import get_db
-    from .models import EbookCapitol, EpubCapitol, ImaginiCapitol, Utilizatori, VideoCapitol
-    from .services.studio_chapters import StudioChapters
+    from ..account_router import require_user, same_origin
+    from ..api_dependencies import get_db
+    from ..models import EbookCapitol, EpubCapitol, ImaginiCapitol, Utilizatori, VideoCapitol
+    from ..services.studio_chapters import StudioChapters
 except ImportError:
     from account_router import require_user, same_origin
     from api_dependencies import get_db
