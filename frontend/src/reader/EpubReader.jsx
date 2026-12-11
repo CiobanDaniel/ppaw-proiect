@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import ErrorNotice from './ErrorNotice'
+import ErrorNotice from '../ErrorNotice'
 
 export default function EpubReader({ chapterId, t }) {
   const [sections, setSections] = useState(null)

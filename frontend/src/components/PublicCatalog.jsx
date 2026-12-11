@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import ChapterContent from '../ChapterContent'
-import EpubReader from '../EpubReader'
-import ChapterComments from '../ChapterComments'
+import EpubReader from '../reader/EpubReader'
+import ChapterComments from '../reader/ChapterComments'
 import { messageFrom, requestJson } from '../api'
 import ErrorNotice from '../ErrorNotice'
 

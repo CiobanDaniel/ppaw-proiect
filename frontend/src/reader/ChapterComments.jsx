@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import ErrorNotice from './ErrorNotice'
+import ErrorNotice from '../ErrorNotice'
 
 export default function ChapterComments({ chapterId, t }) {
   const [comments, setComments] = useState([])
