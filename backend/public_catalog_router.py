@@ -9,14 +9,14 @@ from sqlalchemy.orm import Session
 try:
     from .access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, set_access_cookie
     from .api_dependencies import get_db
-    from .catalog_service import CatalogPublicService
+    from .services.catalog import CatalogPublicService
     from .models import EbookCapitol, EpubCapitol, ImaginiCapitol, VideoCapitol
     from .service_dependencies import get_cache
     from .services.chapter_access import can_access
 except ImportError:
     from access_sessions import ACCESS_COOKIE_NAME, AccessSessionService, set_access_cookie
     from api_dependencies import get_db
-    from catalog_service import CatalogPublicService
+    from services.catalog import CatalogPublicService
     from models import EbookCapitol, EpubCapitol, ImaginiCapitol, VideoCapitol
     from service_dependencies import get_cache
     from services.chapter_access import can_access

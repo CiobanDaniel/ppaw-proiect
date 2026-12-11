@@ -2,7 +2,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from backend.catalog_service import CatalogPublicService
+from backend.services.catalog import CatalogPublicService
 from backend.services.memory_cache import MemoryCache
 
 

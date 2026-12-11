@@ -3,7 +3,7 @@
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 try:
-    from .models import Capitole, Carti, SesiuniAcces, VizualizariCapitole
+    from ..models import Capitole, Carti, SesiuniAcces, VizualizariCapitole
 except ImportError:
     from models import Capitole, Carti, SesiuniAcces, VizualizariCapitole
 
