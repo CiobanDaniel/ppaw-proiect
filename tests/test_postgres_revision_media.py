@@ -14,7 +14,7 @@ from backend.chapter_videos import stream_video
 from backend.crud import DATABASE_URL
 from backend.models import Utilizatori
 from backend.revision_ebooks import EbookChange
-from backend.revision_media import read_media, remove_media, upload_media
+from backend.studio.revision_media import read_media, remove_media, upload_media
 from backend.services.book_revisions import BookRevisions
 from backend.services.creator_studio import CreatorStudio
 from backend.services.studio_chapters import StudioChapters
