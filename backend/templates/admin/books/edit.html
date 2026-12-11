@@ -6,11 +6,11 @@
 <h2 class="mb-4">Editare Carte: {{ carte.titlu }}</h2>
 <form action="/carti/editare/{{ carte.id }}" method="POST" class="card shadow-sm p-4" style="max-width: 600px;">
     <div class="mb-3">
-        <label class="form-label fw-bold">Titlu *</label>
+        <label class="form-label fw-bold">{{ tr("Titlu *", "Title *") }}</label>
         <input type="text" name="titlu" class="form-control" value="{{ carte.titlu }}" required>
     </div>
     <div class="mb-3">
-        <label class="form-label fw-bold">Nume Autor *</label>
+        <label class="form-label fw-bold">{{ tr("Nume Autor *", "Author *") }}</label>
         <select name="id_autor" class="form-select" required>
             {% for autor in autori %}
                 <option value="{{ autor.id }}" {% if autor.id == carte.id_autor %}selected{% endif %}>
@@ -20,17 +20,17 @@
         </select>
     </div>
     <div class="mb-3">
-        <label class="form-label">Descriere</label>
+        <label class="form-label">{{ tr("Descriere", "Description") }}</label>
         <textarea name="descriere" class="form-control" rows="3">{{ carte.descriere }}</textarea>
     </div>
     <div class="mb-3">
-        <label class="form-label">Stare</label>
+        <label class="form-label">{{ tr("Stare", "Status") }}</label>
         <input type="text" name="stare" class="form-control" value="{{ carte.stare }}">
     </div>
     
     <div class="mt-4">
-        <button type="submit" class="btn btn-primary">Actualizează</button>
-        <a href="/carti" class="btn btn-secondary ms-2">Anulează</a>
+        <button type="submit" class="btn btn-primary">{{ tr("Actualizează", "Update") }}</button>
+        <a href="/carti" class="btn btn-secondary ms-2">{{ tr("Anulează", "Cancel") }}</a>
     </div>
 </form>
 {% endblock %}
