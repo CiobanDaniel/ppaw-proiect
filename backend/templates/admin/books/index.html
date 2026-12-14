@@ -4,30 +4,30 @@
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="m-0">Lista Cărți</h2>
-    <a href="/carti/creare" class="btn btn-success">Adaugă Carte Nouă</a>
+    <h2 class="m-0">{{ tr("Lista Cărți", "Books") }}</h2>
+    <a href="/carti/creare" class="btn btn-success">{{ tr("Adaugă Carte Nouă", "Add book") }}</a>
 </div>
 
 <table class="table table-hover table-bordered align-middle">
     <thead class="table-dark">
         <tr>
-            <th>Titlu</th>
-            <th>Autor</th>
-            <th>Stare</th>
-            <th class="text-center">Acțiuni</th>
+            <th>{{ tr("Titlu", "Title") }}</th>
+            <th>{{ tr("Autor", "Author") }}</th>
+            <th>{{ tr("Stare", "Status") }}</th>
+            <th class="text-center">{{ tr("Acțiuni", "Actions") }}</th>
         </tr>
     </thead>
     <tbody>
         {% for carte in carti %}
         <tr>
             <td class="fw-bold">{{ carte.titlu }}</td>
-            <td>{{ carte.utilizatori.nume_utilizator if carte.utilizatori else 'Fără Autor' }}</td>
+            <td>{{ carte.utilizatori.nume_utilizator if carte.utilizatori else tr('Fără Autor', 'No author') }}</td>
             <td><span class="badge bg-info text-dark">{{ carte.stare }}</span></td>
             <td class="text-center">
-                <a href="/carti/detalii/{{ carte.id }}" class="btn btn-sm btn-outline-secondary">Detalii</a>
-                <a href="/carti/editare/{{ carte.id }}" class="btn btn-sm btn-outline-primary">Editare</a>
-                <form action="/carti/stergere/{{ carte.id }}" method="post" class="d-inline" onsubmit="return confirm('Ștergi logic cartea? Istoricul asociat rămâne în baza de date.');">
-                    <button class="btn btn-sm btn-outline-danger">Ștergere</button>
+                <a href="/carti/detalii/{{ carte.id }}" class="btn btn-sm btn-outline-secondary">{{ tr("Detalii", "Details") }}</a>
+                <a href="/carti/editare/{{ carte.id }}" class="btn btn-sm btn-outline-primary">{{ tr("Editare", "Edit") }}</a>
+                <form action="/carti/stergere/{{ carte.id }}" method="post" class="d-inline" onsubmit="return confirm({{ tr('Ștergi logic cartea? Istoricul asociat rămâne în baza de date.', 'Delete this book? Associated history will be retained.') | tojson | forceescape }});">
+                    <button class="btn btn-sm btn-outline-danger">{{ tr("Ștergere", "Delete") }}</button>
                 </form>
             </td>
         </tr>

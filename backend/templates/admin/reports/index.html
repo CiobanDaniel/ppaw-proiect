@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Rapoarte Conținut{% endblock %}
 {% block content %}
-<h2 class="text-danger mb-4">Rapoarte de la Utilizatori</h2>
+<h2 class="text-danger mb-4">{{ tr("Rapoarte de la Utilizatori", "User reports") }}</h2>
 <table class="table table-hover table-bordered align-middle shadow-sm">
     <thead class="table-dark">
         <tr>
-            <th>Raportat De</th>
-            <th>Țintă</th>
-            <th>Motiv</th>
-            <th>Stare</th>
-            <th>Rezolvat De</th>
-            <th class="text-center">Acțiuni</th>
+            <th>{{ tr("Raportat De", "Reported by") }}</th>
+            <th>{{ tr("Țintă", "Target") }}</th>
+            <th>{{ tr("Motiv", "Reason") }}</th>
+            <th>{{ tr("Stare", "Status") }}</th>
+            <th>{{ tr("Rezolvat De", "Resolved by") }}</th>
+            <th class="text-center">{{ tr("Acțiuni", "Actions") }}</th>
         </tr>
     </thead>
     <tbody>
@@ -21,9 +21,9 @@
             <td><small>{{ r.motiv | truncate(50) }}</small></td>
             <td>
                 {% if r.stare == 'deschis' %}
-                    <span class="badge bg-danger">Deschis</span>
+                    <span class="badge bg-danger">{{ tr("Deschis", "Open") }}</span>
                 {% elif r.stare == 'rezolvat' %}
-                    <span class="badge bg-success">Rezolvat</span>
+                    <span class="badge bg-success">{{ tr("Rezolvat", "Resolved") }}</span>
                 {% else %}
                     <span class="badge bg-secondary">{{ r.stare }}</span>
                 {% endif %}
@@ -31,9 +31,9 @@
             <td>{{ r.utilizatori.nume_utilizator if r.utilizatori else '-' }}</td>
             <td class="text-center">
                 {% if r.stare == 'deschis' %}
-                    <a href="/rapoarte/rezolvare/{{ r.id }}" class="btn btn-sm btn-primary">Soluționează</a>
+                    <a href="/rapoarte/rezolvare/{{ r.id }}" class="btn btn-sm btn-primary">{{ tr("Soluționează", "Resolve") }}</a>
                 {% else %}
-                    <button class="btn btn-sm btn-outline-secondary" disabled>Închis</button>
+                    <button class="btn btn-sm btn-outline-secondary" disabled>{{ tr("Închis", "Closed") }}</button>
                 {% endif %}
             </td>
         </tr>

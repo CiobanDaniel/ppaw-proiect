@@ -4,7 +4,7 @@
 <h2 class="text-primary mb-4">Soluționare Raport #{{ raport.id }}</h2>
 
 <div class="card shadow-sm p-4 mb-4" style="max-width: 600px;">
-    <h5 class="card-title text-danger mb-3">Motivul Plângerii</h5>
+    <h5 class="card-title text-danger mb-3">{{ tr("Motivul Plângerii", "Reason for report") }}</h5>
     <p class="card-text text-dark p-3 bg-light border rounded">{{ raport.motiv }}</p>
     <ul class="list-group list-group-flush mb-4">
         <li class="list-group-item">Raportat de: <strong>{{ raport.utilizatori_.nume_utilizator if raport.utilizatori_ else 'Necunoscut' }}</strong></li>
@@ -13,24 +13,24 @@
 
     <form action="/rapoarte/rezolvare/{{ raport.id }}" method="POST">
         <div class="mb-3">
-            <label class="form-label fw-bold">Selectează Adminul care rezolvă *</label>
+            <label class="form-label fw-bold">{{ tr("Selectează Adminul care rezolvă *", "Select responsible administrator *") }}</label>
             <select name="id_admin_rezolvare" class="form-select" required>
-                <option value="">-- Alege contul tău de admin --</option>
+                <option value="">{{ tr("-- Alege contul tău de admin --", "-- Choose your admin account --") }}</option>
                 {% for admin in admini %}
                     <option value="{{ admin.id }}">{{ admin.nume_utilizator }}</option>
                 {% endfor %}
             </select>
         </div>
         <div class="mb-3">
-            <label class="form-label fw-bold">Decizie (Noua Stare) *</label>
+            <label class="form-label fw-bold">{{ tr("Decizie (Noua Stare) *", "Decision (new status) *") }}</label>
             <select name="stare" class="form-select border-primary" required>
-                <option value="rezolvat">Rezolvat (Acțiune luată asupra țintei)</option>
-                <option value="respins">Respins (Falsă alarmă)</option>
+                <option value="rezolvat">{{ tr("Rezolvat (Acțiune luată asupra țintei)", "Resolved (action taken)") }}</option>
+                <option value="respins">{{ tr("Respins (Falsă alarmă)", "Rejected (false alarm)") }}</option>
             </select>
         </div>
         <div class="mt-4">
-            <button type="submit" class="btn btn-primary">Închide Raportul</button>
-            <a href="/rapoarte" class="btn btn-secondary ms-2">Anulează</a>
+            <button type="submit" class="btn btn-primary">{{ tr("Închide Raportul", "Close report") }}</button>
+            <a href="/rapoarte" class="btn btn-secondary ms-2">{{ tr("Anulează", "Cancel") }}</a>
         </div>
     </form>
 </div>

@@ -2,16 +2,16 @@
 {% block title %}Moderare Comentarii{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="m-0 text-info">Moderare Comentarii Capitole</h2>
+    <h2 class="m-0 text-info">{{ tr("Moderare Comentarii Capitole", "Chapter comments") }}</h2>
 </div>
 <table class="table table-hover table-bordered align-middle shadow-sm">
     <thead class="table-dark">
         <tr>
-            <th>Utilizator</th>
-            <th>Capitol</th>
-            <th>Conținut Comentariu</th>
-            <th>Data</th>
-            <th class="text-center">Acțiuni</th>
+            <th>{{ tr("Utilizator", "User") }}</th>
+            <th>{{ tr("Capitol", "Chapter") }}</th>
+            <th>{{ tr("Conținut Comentariu", "Comment content") }}</th>
+            <th>{{ tr("Data", "Date") }}</th>
+            <th class="text-center">{{ tr("Acțiuni", "Actions") }}</th>
         </tr>
     </thead>
     <tbody>
@@ -29,9 +29,9 @@
             <td><small>{{ c.continut | truncate(60) }}</small></td>
             <td><small>{{ c.data_crearii.strftime('%d-%m-%Y %H:%M') if c.data_crearii else '-' }}</small></td>
             <td class="text-center">
-                <a href="/comentarii/editare/{{ c.id }}" class="btn btn-sm btn-outline-info text-dark">Moderează</a>
+                <a href="/comentarii/editare/{{ c.id }}" class="btn btn-sm btn-outline-info text-dark">{{ tr("Moderează", "Moderate") }}</a>
                 <form action="/comentarii/stergere/{{ c.id }}" method="post" class="d-inline" onsubmit="return confirm('Ștergi definitiv comentariul?');">
-                    <button class="btn btn-sm btn-outline-danger">Ștergere</button>
+                    <button class="btn btn-sm btn-outline-danger">{{ tr("Ștergere", "Delete") }}</button>
                 </form>
             </td>
         </tr>

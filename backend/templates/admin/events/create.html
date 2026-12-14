@@ -1,33 +1,33 @@
 {% extends "base.html" %}
 {% block title %}Creare Eveniment{% endblock %}
 {% block content %}
-<h2 class="text-primary mb-4">Eveniment Promoțional Nou</h2>
+<h2 class="text-primary mb-4">{{ tr("Eveniment Promoțional Nou", "New promotional event") }}</h2>
 <form action="/evenimente/creare" method="POST" class="card shadow-sm p-4" style="max-width: 600px;">
     <div class="mb-3">
-        <label class="form-label fw-bold">Nume Eveniment *</label>
+        <label class="form-label fw-bold">{{ tr("Nume Eveniment *", "Event name *") }}</label>
         <input type="text" name="nume" class="form-control" required>
     </div>
     <div class="mb-3">
-        <label class="form-label fw-bold">Recompensă (Puncte)*</label>
+        <label class="form-label fw-bold">{{ tr("Recompensă (Puncte)*", "Reward (points) *") }}</label>
         <input type="number" name="recompensa_puncte" class="form-control" min="0" required>
     </div>
     <div class="row mb-3">
         <div class="col-md-6">
-            <label class="form-label fw-bold">Data Începerii *</label>
+            <label class="form-label fw-bold">{{ tr("Data Începerii *", "Start date *") }}</label>
             <input type="datetime-local" name="data_inceput" class="form-control" required>
         </div>
         <div class="col-md-6">
-            <label class="form-label fw-bold">Data Sfârșitului *</label>
+            <label class="form-label fw-bold">{{ tr("Data Sfârșitului *", "End date *") }}</label>
             <input type="datetime-local" name="data_sfarsit" class="form-control" required>
         </div>
     </div>
     <div class="form-check form-switch mb-4">
         <input class="form-check-input" type="checkbox" id="activCheck" name="este_activ" checked>
-        <label class="form-check-label fw-bold" for="activCheck">Activează imediat</label>
+        <label class="form-check-label fw-bold" for="activCheck">{{ tr("Activează imediat", "Activate immediately") }}</label>
     </div>
     <div>
-        <button type="submit" class="btn btn-primary">Salvează Evenimentul</button>
-        <a href="/evenimente" class="btn btn-secondary ms-2">Anulează</a>
+        <button type="submit" class="btn btn-primary">{{ tr("Salvează Evenimentul", "Save event") }}</button>
+        <a href="/evenimente" class="btn btn-secondary ms-2">{{ tr("Anulează", "Cancel") }}</a>
     </div>
 </form>
 {% endblock %}

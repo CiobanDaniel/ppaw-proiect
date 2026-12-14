@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
 import ErrorNotice from '../ErrorNotice'
+import { LanguageContext } from '../languageContext'
+import { useContext } from 'react'
 
 export default function ChapterComments({ chapterId, t }) {
+  const language = useContext(LanguageContext)
   const [comments, setComments] = useState([])
+  const [loading, setLoading] = useState(true)
   const [user, setUser] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -21,7 +25,7 @@ export default function ChapterComments({ chapterId, t }) {
         if (!list.ok) throw new Error(t('commentsError'))
         const [items, profile] = await Promise.all([list.json(), account.ok ? account.json() : Promise.resolve({ utilizator: null })])
         if (active) { setComments(items); setUser(profile.utilizator) }
-      }).catch((err) => { if (active) setError(err.message) })
+      }).catch((err) => { if (active) setError(err.message) }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [base, t])
 
@@ -48,8 +52,8 @@ export default function ChapterComments({ chapterId, t }) {
   return <section aria-label={t('comments')}>
     <h2>{t('comments')}</h2><ErrorNotice message={error} />
     {user ? <form onSubmit={submit}><label>{t('commentWrite')}<textarea value={content} maxLength="2000" required onChange={(event) => setContent(event.target.value)} /></label><button disabled={busy}>{t('commentSend')}</button></form> : <p>{t('commentLogin')}</p>}
-    {comments.length === 0 ? <p>{t('noComments')}</p> : <ul>{comments.map((comment) => <li key={comment.id}>
-      <strong>{comment.autor}</strong> <small>{comment.data_crearii ? new Date(comment.data_crearii).toLocaleString() : ''}</small>
+    {loading ? <p role="status">{t('loadingComments')}</p> : error && comments.length === 0 ? null : comments.length === 0 ? <p>{t('noComments')}</p> : <ul>{comments.map((comment) => <li key={comment.id}>
+      <strong>{comment.autor}</strong> <small>{comment.data_crearii ? new Date(comment.data_crearii).toLocaleString(language) : ''}</small>
       <p style={{ whiteSpace: 'pre-wrap' }}>{comment.continut}</p>
       {user?.id === comment.id_utilizator && <button type="button" disabled={busy} onClick={() => remove(comment.id)}>{t('commentDelete')}</button>}
     </li>)}</ul>}

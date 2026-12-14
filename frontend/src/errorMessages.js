@@ -1,4 +1,17 @@
+import { isEnglishInterfaceMessage } from './preferences.js'
+
 const english = {
+  'Datele nu au putut fi încărcate.': 'The data could not be loaded.',
+  'A apărut o eroare neașteptată.': 'An unexpected error occurred.',
+  'Sesiunea nu a putut fi verificată.': 'The session could not be verified.',
+  'Verifică datele introduse.': 'Please check your input.',
+  'Operația EPUB a eșuat.': 'The EPUB operation failed.',
+  'Operația video a eșuat.': 'The video operation failed.',
+  'PDF-ul nu a putut fi încărcat.': 'The PDF could not be uploaded.',
+  'PDF-ul nu a putut fi șters.': 'The PDF could not be deleted.',
+  'Imaginea nu a putut fi încărcată.': 'The image could not be uploaded.',
+  'Fișierul nu a putut fi încărcat.': 'The file could not be uploaded.',
+  'Operația nu a putut fi finalizată.': 'The operation could not be completed.',
   'Autentificare necesară.': 'Please sign in.',
   'Date de autentificare invalide.': 'Invalid sign-in details.',
   'Contul nu mai este disponibil.': 'This account is no longer available.',
@@ -46,10 +59,6 @@ const english = {
   'Fișierul trebuie să aibă structura de bază PDF.': 'The file must have a valid basic PDF structure.',
   'Folosește un fișier EPUB cu structură de bază validă.': 'Use an EPUB file with a valid basic structure.',
   'Folosește un fișier MP4.': 'Use an MP4 file.',
-  'Imaginea nu a putut fi încărcată.': 'The image could not be uploaded.',
-  'PDF-ul nu a putut fi încărcat.': 'The PDF could not be uploaded.',
-  'PDF-ul nu a putut fi șters.': 'The PDF could not be deleted.',
-  'Fișierul nu a putut fi încărcat.': 'The file could not be uploaded.',
   'Cartea nu a putut fi publicată.': 'The book could not be published.',
   'Schița nu a putut fi salvată. Verifică titlul.': 'The draft could not be saved. Check the title.',
   'Capitolul nu a putut fi salvat. Verifică titlul și numărul.': 'The chapter could not be saved. Check its title and number.',
@@ -86,8 +95,9 @@ const english = {
 }
 
 export function localizeError(message, language) {
+  if (/^(Failed to fetch|NetworkError|Load failed)/i.test(message)) return language === 'en' ? 'Could not connect to the server. Please try again.' : 'Conexiunea la server a eșuat. Încearcă din nou.'
   if (language !== 'en') return message
   if (english[message]) return english[message]
-  if (/^(Failed to fetch|NetworkError|Load failed)/i.test(message)) return 'Could not connect to the server. Please try again.'
+  if (Object.values(english).includes(message) || isEnglishInterfaceMessage(message)) return message
   return 'The operation could not be completed. Please check your input and try again.'
 }

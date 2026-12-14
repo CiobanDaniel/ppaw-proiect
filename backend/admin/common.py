@@ -8,6 +8,8 @@ from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
+from .i18n import language, translate
+
 try:
     from ..config import ADMIN_PREFIX, BASE_DIR
     from ..crud import (
@@ -33,6 +35,7 @@ except ImportError:
 
 
 templates = Jinja2Templates(directory=str(BASE_DIR / 'templates'))
+templates.env.globals.update(tr=translate, admin_language=language)
 VALID_ROLES = {'cititor', 'autor', 'admin'}
 VALID_BOOK_STATES = {'ciorna', 'publicat'}
 VALID_ALERT_TYPES = {'info', 'success', 'warning', 'danger'}

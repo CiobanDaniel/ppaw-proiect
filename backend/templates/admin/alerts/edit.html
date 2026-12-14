@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Editare Alertă{% endblock %}
 {% block content %}
-<h2 class="text-primary mb-4">Modifică Alerta</h2>
+<h2 class="text-primary mb-4">{{ tr("Modifică Alerta", "Edit alert") }}</h2>
 <form action="/alerte/editare/{{ alerta.id }}" method="POST" class="card shadow-sm p-4" style="max-width: 500px;">
     <div class="mb-3">
-        <label class="form-label fw-bold">Mesajul Alertei *</label>
+        <label class="form-label fw-bold">{{ tr("Mesajul Alertei *", "Alert message *") }}</label>
         <textarea name="mesaj" class="form-control" rows="3" required>{{ alerta.mesaj }}</textarea>
     </div>
     <div class="mb-3">
-        <label class="form-label fw-bold">Tip Alertă</label>
+        <label class="form-label fw-bold">{{ tr("Tip Alertă", "Alert type") }}</label>
         <select name="tip_alerta" class="form-select">
             <option value="info" {% if alerta.tip_alerta == 'info' %}selected{% endif %}>Info</option>
             <option value="success" {% if alerta.tip_alerta == 'success' %}selected{% endif %}>Success</option>
@@ -17,8 +17,8 @@
         </select>
     </div>
     <div class="mt-4">
-        <button type="submit" class="btn btn-primary">Actualizează</button>
-        <a href="/alerte" class="btn btn-outline-secondary ms-2">Anulează</a>
+        <button type="submit" class="btn btn-primary">{{ tr("Actualizează", "Update") }}</button>
+        <a href="/alerte" class="btn btn-outline-secondary ms-2">{{ tr("Anulează", "Cancel") }}</a>
     </div>
 </form>
 {% endblock %}

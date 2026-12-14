@@ -4,41 +4,41 @@
 
 {% block content %}
 <div class="text-center py-5">
-    <h1 class="mb-3 text-primary">Panou de administrare</h1>
-    <p class="lead text-muted mb-5">Alege un modul pentru gestionarea platformei demonstrative.</p>
+    <h1 class="mb-3 text-primary">{{ tr('Panou de administrare', 'Administration dashboard') }}</h1>
+    <p class="lead text-muted mb-5">{{ tr('Alege un modul pentru gestionarea platformei demonstrative.', 'Choose an area to manage the demonstration platform.') }}</p>
     
     <div class="d-flex flex-wrap justify-content-center action-bar">
-        <a href="/utilizatori" class="btn btn-outline-primary btn-lg px-4">Modul Utilizatori</a>
-        <a href="/carti" class="btn btn-outline-success btn-lg px-4">Modul Cărți</a>
-        <a href="/categorii" class="btn btn-outline-warning btn-lg px-4">Modul Categorii</a>
-        <a href="/setari" class="btn btn-outline-secondary btn-lg px-4">Setări Sistem</a>
-        <a href="/alerte" class="btn btn-outline-danger btn-lg px-4">Alerte Sistem</a>
-        <a href="/capitole" class="btn btn-outline-success btn-lg px-4">Modul Capitole</a>
-        <a href="/recenzii" class="btn btn-outline-warning btn-lg px-4 text-dark">Moderare Recenzii</a>
-        <a href="/comentarii" class="btn btn-outline-info btn-lg px-4 text-dark">Moderare Comentarii</a>
+        <a href="/utilizatori" class="btn btn-outline-primary btn-lg px-4">{{ tr('Modul Utilizatori', 'Users') }}</a>
+        <a href="/carti" class="btn btn-outline-success btn-lg px-4">{{ tr('Modul Cărți', 'Books') }}</a>
+        <a href="/categorii" class="btn btn-outline-warning btn-lg px-4">{{ tr('Modul Categorii', 'Categories') }}</a>
+        <a href="/setari" class="btn btn-outline-secondary btn-lg px-4">{{ tr('Setări Sistem', 'System settings') }}</a>
+        <a href="/alerte" class="btn btn-outline-danger btn-lg px-4">{{ tr('Alerte Sistem', 'System alerts') }}</a>
+        <a href="/capitole" class="btn btn-outline-success btn-lg px-4">{{ tr('Modul Capitole', 'Chapters') }}</a>
+        <a href="/recenzii" class="btn btn-outline-warning btn-lg px-4 text-dark">{{ tr('Moderare Recenzii', 'Review moderation') }}</a>
+        <a href="/comentarii" class="btn btn-outline-info btn-lg px-4 text-dark">{{ tr('Moderare Comentarii', 'Comment moderation') }}</a>
     </div>
 
     <hr class="my-5">
-    <h3 class="text-muted mb-4">Economie & Finanțe</h3>
+    <h3 class="text-muted mb-4">{{ tr('Economie & Finanțe', 'Economy & Finance') }}</h3>
     <div class="d-flex flex-wrap justify-content-center action-bar">
-        <a href="/abonamente" class="btn btn-outline-success btn-lg px-4">Pachete Abonament</a>
-        <a href="/evenimente" class="btn btn-outline-primary btn-lg px-4">Evenimente Promo</a>
-        <a href="/plati" class="btn btn-outline-dark btn-lg px-4">Istoric Plăți</a>
-        <a href="/cereri-retragere" class="btn btn-outline-danger btn-lg px-4">Cereri Retragere</a>
+        <a href="/abonamente" class="btn btn-outline-success btn-lg px-4">{{ tr('Pachete Abonament', 'Subscription plans') }}</a>
+        <a href="/evenimente" class="btn btn-outline-primary btn-lg px-4">{{ tr('Evenimente Promo', 'Promotional events') }}</a>
+        <a href="/plati" class="btn btn-outline-dark btn-lg px-4">{{ tr('Istoric Plăți', 'Payment history') }}</a>
+        <a href="/cereri-retragere" class="btn btn-outline-danger btn-lg px-4">{{ tr('Cereri Retragere', 'Withdrawal requests') }}</a>
     </div>
 
     <hr class="my-5">
-    <h3 class="text-muted mb-4">Moderare & Suport</h3>
+    <h3 class="text-muted mb-4">{{ tr('Moderare & Suport', 'Moderation & Support') }}</h3>
     <div class="d-flex flex-wrap justify-content-center action-bar">
-        <a href="/rapoarte" class="btn btn-outline-danger btn-lg px-4">Rapoarte Conținut</a>
-        <a href="/notificari" class="btn btn-outline-info btn-lg px-4">Trimite Notificări</a>
+        <a href="/rapoarte" class="btn btn-outline-danger btn-lg px-4">{{ tr('Rapoarte Conținut', 'Content reports') }}</a>
+        <a href="/notificari" class="btn btn-outline-info btn-lg px-4">{{ tr('Trimite Notificări', 'Send notifications') }}</a>
     </div>
 
     <hr class="my-5">
-    <h3 class="text-muted mb-4">Analitice & Audit (Read-Only)</h3>
+    <h3 class="text-muted mb-4">{{ tr('Analitice & Audit (Read-Only)', 'Analytics & Audit (Read-only)') }}</h3>
     <div class="d-flex flex-wrap justify-content-center action-bar">
-        <a href="/analitice/abonamente" class="btn btn-outline-secondary btn-lg px-4">Istoric Abonamente</a>
-        <a href="/analitice/puncte" class="btn btn-outline-secondary btn-lg px-4">Flux Puncte</a>
+        <a href="/analitice/abonamente" class="btn btn-outline-secondary btn-lg px-4">{{ tr('Istoric Abonamente', 'Subscription history') }}</a>
+        <a href="/analitice/puncte" class="btn btn-outline-secondary btn-lg px-4">{{ tr('Flux Puncte', 'Points activity') }}</a>
     </div>
 </div>
 {% endblock %}

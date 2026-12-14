@@ -1,19 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Editare Setare{% endblock %}
 {% block content %}
-<h2 class="text-primary mb-4">Modifică Setarea</h2>
+<h2 class="text-primary mb-4">{{ tr("Modifică Setarea", "Edit setting") }}</h2>
 <form action="/setari/editare/{{ setare.id }}" method="POST" class="card shadow-sm p-4" style="max-width: 500px;">
     <div class="mb-3">
-        <label class="form-label fw-bold">Numele Setării *</label>
+        <label class="form-label fw-bold">{{ tr("Numele Setării *", "Setting name *") }}</label>
         <input type="text" name="nume_setare" class="form-control" value="{{ setare.nume_setare }}" required>
     </div>
     <div class="mb-3">
-        <label class="form-label fw-bold">Valoarea Setării *</label>
+        <label class="form-label fw-bold">{{ tr("Valoarea Setării *", "Setting value *") }}</label>
         <input type="text" name="valoare_setare" class="form-control" value="{{ setare.valoare_setare }}" required>
     </div>
     <div class="mt-4">
-        <button type="submit" class="btn btn-primary">Actualizează</button>
-        <a href="/setari" class="btn btn-outline-secondary ms-2">Anulează</a>
+        <button type="submit" class="btn btn-primary">{{ tr("Actualizează", "Update") }}</button>
+        <a href="/setari" class="btn btn-outline-secondary ms-2">{{ tr("Anulează", "Cancel") }}</a>
     </div>
 </form>
 {% endblock %}

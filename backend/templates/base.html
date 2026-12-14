@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="{{ admin_language() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -27,58 +27,59 @@
 <body class="d-flex flex-column min-vh-100 bg-light">
 
     <!-- Bara de navigare globală -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 shadow-sm" aria-label="Navigație administrare">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 shadow-sm" aria-label="{{ tr('Navigație administrare', 'Administration navigation') }}">
         <div class="container">
             <a class="navbar-brand" href="/admin">Creator Hub · Admin</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#admin-navigation" aria-controls="admin-navigation" aria-expanded="false" aria-label="Deschide meniul">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#admin-navigation" aria-controls="admin-navigation" aria-expanded="false" aria-label="{{ tr('Deschide meniul', 'Open menu') }}">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="admin-navigation">
                 <ul class="navbar-nav ms-auto align-items-lg-center">
-                    <li class="nav-item"><a class="nav-link" href="/admin">Panou</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/admin">{{ tr('Panou', 'Dashboard') }}</a></li>
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Conținut</a>
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">{{ tr('Conținut', 'Content') }}</a>
                         <ul class="dropdown-menu dropdown-menu-dark">
-                            <li><a class="dropdown-item" href="/admin/carti">Cărți</a></li>
-                            <li><a class="dropdown-item" href="/admin/capitole">Capitole</a></li>
-                            <li><a class="dropdown-item" href="/admin/categorii">Categorii</a></li>
-                            <li><a class="dropdown-item" href="/admin/categorii-api">Categorii prin API</a></li>
+                            <li><a class="dropdown-item" href="/admin/carti">{{ tr('Cărți', 'Books') }}</a></li>
+                            <li><a class="dropdown-item" href="/admin/capitole">{{ tr('Capitole', 'Chapters') }}</a></li>
+                            <li><a class="dropdown-item" href="/admin/categorii">{{ tr('Categorii', 'Categories') }}</a></li>
+                            <li><a class="dropdown-item" href="/admin/categorii-api">{{ tr('Categorii prin API', 'Categories API') }}</a></li>
                         </ul>
                     </li>
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Comunitate</a>
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">{{ tr('Comunitate', 'Community') }}</a>
                         <ul class="dropdown-menu dropdown-menu-dark">
-                            <li><a class="dropdown-item" href="/admin/utilizatori">Utilizatori</a></li>
-                            <li><a class="dropdown-item" href="/admin/recenzii">Recenzii</a></li>
-                            <li><a class="dropdown-item" href="/admin/comentarii">Comentarii</a></li>
-                            <li><a class="dropdown-item" href="/admin/rapoarte">Rapoarte</a></li>
-                            <li><a class="dropdown-item" href="/admin/notificari">Notificări</a></li>
+                            <li><a class="dropdown-item" href="/admin/utilizatori">{{ tr('Utilizatori', 'Users') }}</a></li>
+                            <li><a class="dropdown-item" href="/admin/recenzii">{{ tr('Recenzii', 'Reviews') }}</a></li>
+                            <li><a class="dropdown-item" href="/admin/comentarii">{{ tr('Comentarii', 'Comments') }}</a></li>
+                            <li><a class="dropdown-item" href="/admin/rapoarte">{{ tr('Rapoarte', 'Reports') }}</a></li>
+                            <li><a class="dropdown-item" href="/admin/notificari">{{ tr('Notificări', 'Notifications') }}</a></li>
                         </ul>
                     </li>
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Financiar</a>
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">{{ tr('Financiar', 'Finance') }}</a>
                         <ul class="dropdown-menu dropdown-menu-dark">
-                            <li><a class="dropdown-item" href="/admin/abonamente">Abonamente</a></li>
-                            <li><a class="dropdown-item" href="/admin/evenimente">Evenimente</a></li>
-                            <li><a class="dropdown-item" href="/admin/plati">Plăți</a></li>
-                            <li><a class="dropdown-item" href="/admin/cereri-retragere">Retrageri</a></li>
-                            <li><a class="dropdown-item" href="/admin/autori/finante">Solduri autori</a></li>
+                            <li><a class="dropdown-item" href="/admin/abonamente">{{ tr('Abonamente', 'Subscriptions') }}</a></li>
+                            <li><a class="dropdown-item" href="/admin/evenimente">{{ tr('Evenimente', 'Events') }}</a></li>
+                            <li><a class="dropdown-item" href="/admin/plati">{{ tr('Plăți', 'Payments') }}</a></li>
+                            <li><a class="dropdown-item" href="/admin/cereri-retragere">{{ tr('Retrageri', 'Withdrawals') }}</a></li>
+                            <li><a class="dropdown-item" href="/admin/autori/finante">{{ tr('Solduri autori', 'Creator balances') }}</a></li>
                             <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item" href="/admin/analitice/abonamente">Istoric abonamente</a></li>
-                            <li><a class="dropdown-item" href="/admin/analitice/puncte">Flux puncte</a></li>
+                            <li><a class="dropdown-item" href="/admin/analitice/abonamente">{{ tr('Istoric abonamente', 'Subscription history') }}</a></li>
+                            <li><a class="dropdown-item" href="/admin/analitice/puncte">{{ tr('Flux puncte', 'Points activity') }}</a></li>
                         </ul>
                     </li>
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Sistem</a>
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">{{ tr('Sistem', 'System') }}</a>
                         <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
-                            <li><a class="dropdown-item" href="/admin/alerte">Alerte</a></li>
-                            <li><a class="dropdown-item" href="/admin/loguri">Loguri live</a></li>
-                            <li><a class="dropdown-item" href="/admin/setari">Setări</a></li>
-                            <li><a class="dropdown-item" href="/admin/docs">Documentație API</a></li>
+                            <li><a class="dropdown-item" href="/admin/alerte">{{ tr('Alerte', 'Alerts') }}</a></li>
+                            <li><a class="dropdown-item" href="/admin/loguri">{{ tr('Loguri live', 'Live logs') }}</a></li>
+                            <li><a class="dropdown-item" href="/admin/setari">{{ tr('Setări', 'Settings') }}</a></li>
+                            <li><a class="dropdown-item" href="/admin/docs">{{ tr('Documentație API', 'API documentation') }}</a></li>
                         </ul>
                     </li>
-                    <li class="nav-item"><button class="btn btn-sm btn-outline-light ms-lg-2" id="theme-toggle" type="button">Temă</button></li>
-                    <li class="nav-item"><form method="post" action="/admin/logout"><button class="btn btn-sm btn-outline-light ms-lg-2" type="submit">Ieșire</button></form></li>
+                    <li class="nav-item"><label class="visually-hidden" for="admin-language">{{ tr('Limbă', 'Language') }}</label><select class="form-select form-select-sm ms-lg-2" id="admin-language"><option value="ro" {% if admin_language() == 'ro' %}selected{% endif %}>Română</option><option value="en" {% if admin_language() == 'en' %}selected{% endif %}>English</option></select></li>
+                    <li class="nav-item"><button class="btn btn-sm btn-outline-light ms-lg-2" id="theme-toggle" type="button">{{ tr('Temă', 'Theme') }}</button></li>
+                    <li class="nav-item"><form method="post" action="/admin/logout"><button class="btn btn-sm btn-outline-light ms-lg-2" type="submit">{{ tr('Ieșire', 'Sign out') }}</button></form></li>
                 </ul>
             </div>
         </div>
@@ -88,13 +89,13 @@
         {% if request.query_params.get('success') %}
             <div class="alert alert-success alert-dismissible fade show" role="status">
                 {{ request.query_params.get('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Închide"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ tr('Închide', 'Close') }}"></button>
             </div>
         {% endif %}
         {% if request.query_params.get('error') %}
             <div class="alert alert-danger alert-dismissible fade show" role="alert">
                 {{ request.query_params.get('error') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Închide"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ tr('Închide', 'Close') }}"></button>
             </div>
         {% endif %}
         {% block content %}
@@ -103,7 +104,7 @@
 
     <footer class="bg-dark text-white text-center py-3 mt-auto">
         <div class="container">
-            <small>&copy; 2026 Creator Hub · Panou de administrare demonstrativ</small>
+            <small>&copy; Creator Hub · {{ tr('Panou de administrare demonstrativ', 'Demonstration admin panel') }}</small>
         </div>
     </footer>
 
@@ -115,8 +116,14 @@
                 document.documentElement.dataset.theme = theme;
                 document.documentElement.dataset.bsTheme = theme;
                 localStorage.setItem(key, theme);
-                document.getElementById('theme-toggle').textContent = theme === 'dark' ? 'Temă deschisă' : 'Temă închisă';
+                document.getElementById('theme-toggle').textContent = theme === 'dark' ? {{ tr('Temă deschisă', 'Light theme') | tojson }} : {{ tr('Temă închisă', 'Dark theme') | tojson }};
             };
+            document.getElementById('admin-language').addEventListener('change', (event) => {
+                const lang = event.target.value === 'en' ? 'en' : 'ro';
+                localStorage.setItem('creator-hub-language', lang);
+                document.cookie = `creator_hub_language=${lang}; Path=/; SameSite=Lax; Max-Age=31536000`;
+                window.location.reload();
+            });
             apply(localStorage.getItem(key) === 'dark' ? 'dark' : 'light');
             document.getElementById('theme-toggle').addEventListener('click', () => apply(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
         })();
